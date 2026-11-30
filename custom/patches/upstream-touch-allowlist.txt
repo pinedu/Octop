@@ -1,0 +1,15 @@
+# =============================================================================
+# ZERON 薪莫愁 — Approved Upstream File Touch Allowlist
+#
+# Enforced by:
+#   - .github/workflows/fork-ci.yml (`upstream-budget` job)
+#   - custom/scripts/check-upstream-budget.ps1
+#
+# Policy:
+#   Keep this list EMPTY (0 upstream files modified) whenever possible.
+#   Only list exact repo-relative POSIX paths (one per line, no leading slash)
+#   for unavoidable 1-5 line hooks, and document every entry in
+#   `custom/patches/README.md` with rationale and upstream retirement plan.
+#
+# Lines starting with `#` and blank lines are ignored.
+# =============================================================================

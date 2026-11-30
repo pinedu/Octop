@@ -1,0 +1,102 @@
+# =============================================================================
+# ZERON 薪莫愁 — Helm Values Override (Zero Edits to deploy/helm/octop/)
+#
+# Usage:
+#   helm upgrade --install zeron-xmc deploy/helm/octop \
+#     -n zeron-xmc --create-namespace \
+#     -f custom/deploy/helm-values.yaml
+#
+# Prerequisites (create Kubernetes Secrets before install):
+#   kubectl -n zeron-xmc create secret generic zeron-xmc-admin \
+#     --from-literal=username=admin --from-literal=password='<StrongPass123>'
+#   kubectl -n zeron-xmc create secret generic zeron-xmc-pg \
+#     --from-literal=user=octop --from-literal=password='<PgStrongPass123>' --from-literal=database=octop
+#   kubectl -n zeron-xmc create secret tls zeron-xmc-tls \
+#     --cert=tls.crt --key=tls.key
+#
+# Note:
+#   `ZERON_XMC_DISABLE_SELF_UPDATE=true` and ZERON 薪莫愁 defaults are baked
+#   directly into `custom/deploy/Dockerfile.custom`, so upstream Helm chart
+#   templates require ZERO modifications.
+# =============================================================================
+
+replicaCount: 2
+
+nameOverride: zeron-xmc
+fullnameOverride: zeron-xmc
+
+image:
+  repository: ghcr.io/pinedu/octop-zeron-xmc
+  # Pin an immutable fork release tag built from custom/deploy/Dockerfile.custom
+  # (AGPL pymupdf/knowledge-ocr excluded).
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+# Enable 1Gi /dev/shm when deploying the `full` variant (virtual desktop).
+# Set enabled: false for the `lite` variant.
+shm:
+  enabled: false
+  sizeLimit: 1Gi
+
+config:
+  timezone: Asia/Shanghai
+  # Leave empty to derive https://<ingress.host> automatically.
+  corsOrigins: ""
+
+secrets:
+  database: zeron-xmc-pg
+  admin: zeron-xmc-admin
+
+service:
+  port: 8088
+
+ingress:
+  enabled: true
+  className: nginx
+  host: zeron-xmc.example.com
+  tls:
+    enabled: true
+    secretName: zeron-xmc-tls
+  annotations:
+    nginx.ingress.kubernetes.io/affinity: cookie
+    nginx.ingress.kubernetes.io/affinity-mode: persistent
+    nginx.ingress.kubernetes.io/session-cookie-name: ZERON_XMC_AFFINITY
+    nginx.ingress.kubernetes.io/session-cookie-secure: "true"
+    nginx.ingress.kubernetes.io/session-cookie-samesite: Lax
+    nginx.ingress.kubernetes.io/session-cookie-expires: "10800"
+    nginx.ingress.kubernetes.io/session-cookie-max-age: "10800"
+    nginx.ingress.kubernetes.io/session-cookie-change-on-failure: "true"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: "2"
+    memory: 4Gi
+
+postgresql:
+  enabled: true
+  image:
+    repository: pgvector/pgvector
+    tag: pg16
+    pullPolicy: IfNotPresent
+  persistence:
+    size: 20Gi
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+database:
+  host: ""
+  port: 5432

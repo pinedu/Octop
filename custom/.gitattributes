@@ -1,0 +1,5 @@
+# Keep LF line endings on shell scripts and HTML templates (including Electron
+# splash/error HTML whose inline script bytes are verified by CSP SHA-256 hash)
+# even on Windows checkouts with core.autocrlf=true.
+*.sh text eol=lf
+*.html text eol=lf

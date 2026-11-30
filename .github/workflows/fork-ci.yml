@@ -1,0 +1,284 @@
+name: Fork CI & Upstream Budget (ZERON 薪莫愁)
+
+on:
+  pull_request:
+    branches: [custom/main]
+  push:
+    branches: [custom/main]
+
+concurrency:
+  group: fork-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Guardrail 1: Normal fork PRs (feat/*, fix/*, style/*, chore/*) may ONLY edit
+  # files under custom/, .github/workflows/fork-*, or explicitly approved paths
+  # in custom/patches/upstream-touch-allowlist.txt.
+  upstream-budget:
+    name: Verify Upstream Touch Budget (Fork PR)
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'sync/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check PR diff against custom/ and allowlist
+        run: |
+          set -euo pipefail
+          git fetch origin custom/main main
+
+          CHANGED="$(git diff --name-only origin/custom/main...HEAD \
+            | grep -v -E '^(custom/|\.github/workflows/fork-)' || true)"
+
+          ALLOWLIST="custom/patches/upstream-touch-allowlist.txt"
+          ALLOWLIST_CLEAN="$(mktemp)"
+          trap 'rm -f "$ALLOWLIST_CLEAN"' EXIT
+          if [ -f "$ALLOWLIST" ]; then
+            tr -d '\r' < "$ALLOWLIST" \
+              | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
+              | grep -v -E '^(#|$)' > "$ALLOWLIST_CLEAN" || true
+          fi
+
+          VIOLATIONS=""
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            if [ -s "$ALLOWLIST_CLEAN" ] && grep -Fxq "$file" "$ALLOWLIST_CLEAN"; then
+              echo "[allowed upstream hook] $file"
+            else
+              echo "::error::Unauthorized edit to upstream file: $file (move into custom/, document in $ALLOWLIST, or use a sync/* branch for upstream updates)"
+              VIOLATIONS="${VIOLATIONS}"$'\n'"${file}"
+            fi
+          done <<< "$CHANGED"
+
+          # Informational cumulative drift audit vs origin/main
+          BASE="$(git merge-base origin/main HEAD)"
+          DRIFT="$(git diff --name-only "$BASE" HEAD \
+            | grep -v -E '^(custom/|\.github/workflows/fork-)' || true)"
+          {
+            echo "### Cumulative upstream-file drift vs \`origin/main\` (\`${BASE:0:8}\`)"
+            echo '```text'
+            echo "${DRIFT:-<none — 0-diff upstream>}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "$VIOLATIONS" ]; then
+            echo "Upstream touch budget FAILED."
+            exit 1
+          fi
+          echo "Upstream touch budget passed (0 unauthorized upstream edits)."
+
+  # Guardrail 2: Sync PRs (Playbook A: sync/upstream-*; Playbook B: sync/cherry-pick-* / sync/partial-*)
+  # must prove genuine upstream provenance so sync/* cannot bypass the budget check.
+  sync-provenance:
+    name: Verify Upstream Sync Provenance (Sync PR)
+    if: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'sync/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate sync branch commits & summarize delta
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch origin custom/main main
+
+          if [[ "$HEAD_REF" == sync/upstream-* ]]; then
+            # Playbook A: require a --no-ff merge commit in origin/custom/main..HEAD_SHA
+            MERGE_COMMIT="$(git rev-list --merges --max-count=1 "origin/custom/main..${HEAD_SHA}" || true)"
+            if [ -z "$MERGE_COMMIT" ]; then
+              echo "::error::sync/upstream-* PR must contain a --no-ff merge commit from upstream (none found in origin/custom/main..${HEAD_SHA:0:8}). Never squash upstream merges."
+              exit 1
+            fi
+
+            SECOND_PARENT="$(git rev-parse "${MERGE_COMMIT}^2")"
+            if ! git merge-base --is-ancestor "$SECOND_PARENT" origin/main; then
+              echo "::warning::origin/main does not yet contain ${SECOND_PARENT:0:8}. Run 'gh repo sync ${{ github.repository }} -b main' before merging this PR."
+            fi
+
+            {
+              echo "### Playbook A Upstream Merge Provenance"
+              echo "- Branch: \`${HEAD_REF}\`"
+              echo "- Merge commit: \`${MERGE_COMMIT:0:12}\`"
+              echo "- Upstream parent (\`^2\`): \`${SECOND_PARENT:0:12}\`"
+              echo "- **Reminder**: Merge this PR with **Merge commit** (\`gh pr merge --merge\`), NEVER squash."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Verified Playbook A merge commit (${MERGE_COMMIT:0:8}, upstream parent ${SECOND_PARENT:0:8})."
+          else
+            # Playbook B: sync/cherry-pick-* or sync/partial-*
+            COMMITS="$(git rev-list --no-merges "origin/custom/main..${HEAD_SHA}" || true)"
+            if [ -z "$COMMITS" ]; then
+              echo "::error::No non-merge commits found in origin/custom/main..${HEAD_SHA:0:8} for ${HEAD_REF}."
+              exit 1
+            fi
+
+            BAD=0
+            COUNT=0
+            for c in $COMMITS; do
+              COUNT=$((COUNT + 1))
+              MSG="$(git log -1 --format=%B "$c")"
+              if ! printf '%s\n' "$MSG" | grep -Eq '(\(cherry picked from commit [0-9a-f]{7,40}\)|^Upstream-Commit:[[:space:]]*[0-9a-f]{7,40})'; then
+                echo "::error::Commit ${c:0:8} on ${HEAD_REF} is missing '(cherry picked from commit <sha>)' or 'Upstream-Commit: <sha>' trailer."
+                BAD=1
+              fi
+            done
+
+            if [ "$BAD" -ne 0 ]; then
+              exit 1
+            fi
+
+            {
+              echo "### Playbook B Selective Cherry-Pick Provenance"
+              echo "- Branch: \`${HEAD_REF}\`"
+              echo "- Verified commits: ${COUNT}"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Verified Playbook B upstream provenance across ${COUNT} commit(s)."
+          fi
+
+  custom-backend:
+    name: Custom Backend & Compliance (Python 3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install Octop + zeron-xmc-ext (inexact sync)
+        run: |
+          set -euo pipefail
+          uv sync --inexact
+          uv pip install -e ./custom/backend
+
+      - name: Lint custom backend & plugins
+        run: uv run --no-sync ruff check custom/backend custom/plugins
+
+      - name: Run custom backend tests
+        run: uv run --no-sync pytest custom/backend/tests -q
+
+      - name: Run upstream compatibility smoke tests
+        run: uv run --no-sync pytest tests/unit/infra/test_extensions.py tests/unit/db/test_db_pool.py -q
+
+      - name: AGPL/GPL production license guard (block pymupdf/fitz)
+        run: |
+          uv run --no-sync python - <<'PY'
+          import importlib.metadata as md
+          import importlib.util
+          import re
+          import sys
+
+          # 1. Hard-block AGPL-3.0 PyMuPDF (`pymupdf` / `fitz`) from production env
+          for mod in ("fitz", "pymupdf"):
+              if importlib.util.find_spec(mod) is not None:
+                  print(f"FAIL: Prohibited AGPL-3.0 module '{mod}' is installed in environment!", file=sys.stderr)
+                  sys.exit(1)
+
+          # 2. Scan installed distribution metadata for AGPL or pure GPL (allowing LGPL & dual-license OR permissive)
+          agpl_hits: list[str] = []
+          gpl_only_hits: list[str] = []
+          lgpl_notes: list[str] = []
+          permissive_re = re.compile(r"\b(MIT|BSD|Apache|ISC|PSF|MPL|Unlicense|Zlib|0BSD)\b", re.I)
+
+          for dist in md.distributions():
+              name = dist.metadata.get("Name") or "<unknown>"
+              lic_fields = [
+                  dist.metadata.get("License") or "",
+                  dist.metadata.get("License-Expression") or "",
+                  *dist.metadata.get_all("Classifier", []),
+              ]
+              combined = " | ".join(x for x in lic_fields if x)
+              if re.search(r"\bAGPL\b|Affero General Public License", combined, re.I):
+                  agpl_hits.append(f"{name}: {combined}")
+                  continue
+              if re.search(r"\bLGPL\b|Lesser General Public License", combined, re.I):
+                  lgpl_notes.append(name)
+                  continue
+              if re.search(r"(?<!L)\bGPL\b|GNU General Public License", combined, re.I):
+                  if not permissive_re.search(combined):
+                      gpl_only_hits.append(f"{name}: {combined}")
+
+          if lgpl_notes:
+              print("INFO (LGPL dynamic deps — review THIRD_PARTY_NOTICES.md):", ", ".join(sorted(set(lgpl_notes))))
+          if agpl_hits or gpl_only_hits:
+              for hit in agpl_hits:
+                  print(f"FAIL [AGPL]: {hit}", file=sys.stderr)
+              for hit in gpl_only_hits:
+                  print(f"FAIL [GPL-only]: {hit}", file=sys.stderr)
+              sys.exit(1)
+
+          print("PASS: No AGPL/pymupdf/fitz or pure-GPL packages detected in production environment.")
+          PY
+
+  custom-frontend:
+    name: Custom Dashboard Typecheck, Build & Brand Guard (Node 20)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dashboard dependencies
+        working-directory: dashboard
+        run: npm ci
+
+      - name: Typecheck custom dashboard overlay
+        working-directory: dashboard
+        run: npx tsc -p ../custom/dashboard/tsconfig.json --noEmit
+
+      - name: Build custom dashboard into src/octop/dashboard
+        working-directory: dashboard
+        env:
+          NODE_ENV: production
+          NODE_OPTIONS: "--max-old-space-size=4096"
+        run: npx vite build --config ../custom/dashboard/vite.config.ts
+
+      - name: Verify ZERON 薪莫愁 branding in build output
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          dist_dir = Path("src/octop/dashboard")
+          index_path = dist_dir / "index.html"
+          manifest_path = dist_dir / "manifest.json"
+
+          for p in (index_path, manifest_path):
+              if not p.is_file():
+                  print(f"FAIL: Missing build artifact: {p}", file=sys.stderr)
+                  sys.exit(1)
+
+          index_html = index_path.read_text(encoding="utf-8")
+          manifest_text = manifest_path.read_text(encoding="utf-8")
+          manifest = json.loads(manifest_text)
+
+          errors: list[str] = []
+          if "ZERON 薪莫愁" not in index_html:
+              errors.append("index.html does not contain 'ZERON 薪莫愁'")
+          if "<title>Octop</title>" in index_html:
+              errors.append("index.html still contains upstream '<title>Octop</title>'")
+          if "#e85d75" in index_html.lower():
+              errors.append("index.html still contains upstream rose splash color '#e85d75'")
+          if "ZERON 薪莫愁" not in manifest_text:
+              errors.append(f"manifest.json does not contain 'ZERON 薪莫愁' (name={manifest.get('name')!r})")
+
+          if errors:
+              for err in errors:
+                  print(f"FAIL: {err}", file=sys.stderr)
+              sys.exit(1)
+
+          print("PASS: Verified ZERON 薪莫愁 branding in src/octop/dashboard/index.html and manifest.json.")
+          PY

@@ -1,0 +1,121 @@
+name: Fork Upstream Release Watch
+
+on:
+  schedule:
+    # Every Monday at 02:00 UTC (10:00 CST)
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-upstream:
+    name: Inspect Latest TencentCloud/Octop Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: custom/main
+          fetch-depth: 0
+
+      - name: Compare latest TencentCloud/Octop release against custom/main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          LATEST_TAG="$(gh release list --repo TencentCloud/Octop --limit 1 --json tagName --jq '.[0].tagName // empty')"
+          if [ -z "$LATEST_TAG" ]; then
+            echo "::warning::Could not resolve latest release tag from TencentCloud/Octop."
+            exit 0
+          fi
+
+          echo "Latest upstream release: ${LATEST_TAG}"
+          git remote add upstream https://github.com/TencentCloud/Octop.git
+          git fetch --no-tags upstream "refs/tags/${LATEST_TAG}:refs/upstream-tags/${LATEST_TAG}"
+
+          if git merge-base --is-ancestor "refs/upstream-tags/${LATEST_TAG}" HEAD; then
+            echo "custom/main already includes ${LATEST_TAG}. Nothing to do."
+            exit 0
+          fi
+
+          TITLE="[Upstream Sync] TencentCloud/Octop ${LATEST_TAG} available"
+          EXISTING="$(gh issue list \
+            --repo "${{ github.repository }}" \
+            --state open \
+            --search "${LATEST_TAG} in:title" \
+            --json number,title \
+            --jq ".[] | select(.title == \"${TITLE}\") | .number" \
+            | head -n 1 || true)"
+
+          if [ -n "$EXISTING" ]; then
+            echo "Assessment issue #${EXISTING} is already open for ${LATEST_TAG}."
+            exit 0
+          fi
+
+          BASE="$(git merge-base HEAD "refs/upstream-tags/${LATEST_TAG}")"
+          COMMIT_COUNT="$(git rev-list --count "${BASE}..refs/upstream-tags/${LATEST_TAG}")"
+          FIRST_PARENT_LOG="$(git log --first-parent --oneline -n 25 "${BASE}..refs/upstream-tags/${LATEST_TAG}" || true)"
+          MIGRATIONS="$(git diff --name-only "${BASE}..refs/upstream-tags/${LATEST_TAG}" -- src/octop/infra/db/migrations/ || true)"
+          DEPS_DIFF="$(git diff --stat "${BASE}..refs/upstream-tags/${LATEST_TAG}" -- pyproject.toml dashboard/package.json desktop/src/package.json || true)"
+          EXT_DIFF="$(git diff --stat "${BASE}..refs/upstream-tags/${LATEST_TAG}" -- src/octop/infra/extensions.py src/octop/api/app.py || true)"
+
+          FORK_TOUCHED="$(git diff --name-only "${BASE}..HEAD" \
+            | grep -v -E '^(custom/|\.github/workflows/fork-)' || true)"
+          UP_TOUCHED="$(git diff --name-only "${BASE}..refs/upstream-tags/${LATEST_TAG}" || true)"
+          OVERLAP="$(comm -12 \
+            <(printf '%s\n' "$FORK_TOUCHED" | grep -v '^$' | sort -u) \
+            <(printf '%s\n' "$UP_TOUCHED" | grep -v '^$' | sort -u) || true)"
+
+          BODY_FILE="$(mktemp)"
+          trap 'rm -f "$BODY_FILE"' EXIT
+          {
+            echo "## Upstream Release Assessment: \`${LATEST_TAG}\`"
+            echo ""
+            echo "A new upstream release **\`${LATEST_TAG}\`** is available from \`TencentCloud/Octop\` (**${COMMIT_COUNT}** commits since merge-base \`${BASE:0:8}\`)."
+            echo ""
+            echo "- **Release Notes**: https://github.com/TencentCloud/Octop/releases/tag/${LATEST_TAG}"
+            echo "- **Compare**: https://github.com/TencentCloud/Octop/compare/${BASE:0:12}...${LATEST_TAG}"
+            echo ""
+            echo "### 1. Overlapping Modified Upstream Files (Conflict Preview)"
+            echo '```text'
+            echo "${OVERLAP:-<none — clean merge expected>}"
+            echo '```'
+            echo ""
+            echo "### 2. Database Migrations Delta (\`src/octop/infra/db/migrations/\`)"
+            echo '```text'
+            echo "${MIGRATIONS:-<none>}"
+            echo '```'
+            echo ""
+            echo "### 3. Dependency Manifests & Extension Seams Delta"
+            echo '```text'
+            echo "${DEPS_DIFF:-<no manifest changes>}"
+            if [ -n "$EXT_DIFF" ]; then
+              echo "---"
+              echo "$EXT_DIFF"
+            fi
+            echo '```'
+            echo ""
+            echo "### 4. Recent First-Parent Commits (up to 25)"
+            echo '```text'
+            echo "${FIRST_PARENT_LOG:-<none>}"
+            echo '```'
+            echo ""
+            echo "### 5. Recommended Sync Steps (Playbook A — Never Auto-Merged)"
+            echo '```powershell'
+            echo "# 1. Read-only triage"
+            echo ".\custom\scripts\triage-upstream-sync.ps1 -TargetTag ${LATEST_TAG}"
+            echo ""
+            echo "# 2. Create sync/upstream-${LATEST_TAG} merge branch (--no-ff, never squash!)"
+            echo ".\custom\scripts\sync-upstream-tag.ps1 -TargetTag ${LATEST_TAG}"
+            echo '```'
+            echo ""
+            echo "> **Compliance Reminder**: Review \`pyproject.toml\` diff for any new AGPL/GPL dependencies before merging, and always merge \`sync/upstream-${LATEST_TAG}\` into \`custom/main\` with **Merge commit** (\`gh pr merge --merge\`)."
+          } > "$BODY_FILE"
+
+          gh issue create \
+            --repo "${{ github.repository }}" \
+            --title "$TITLE" \
+            --body-file "$BODY_FILE"

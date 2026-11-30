@@ -1,0 +1,194 @@
+# syntax=docker/dockerfile:1
+# =============================================================================
+# ZERON 薪莫愁 — Custom Multi-Stage Docker Build (Zero Upstream Edits)
+#
+# Built directly on top of upstream TencentCloud/Octop base conventions:
+#   Stage 1: Build custom/dashboard overlay via Vite -> /build/src/octop/dashboard/
+#   Stage 2: Python 3.12 runtime + uv sync --frozen --no-dev (AGPL-free!) +
+#            ./custom/backend (`zeron-xmc-ext` entry point)
+#
+# Usage (from repository root):
+#   docker build -f custom/deploy/Dockerfile.custom -t ghcr.io/pinedu/octop-zeron-xmc:0.1.0 .
+#   docker compose -f deploy/docker/docker-compose.yml -f custom/deploy/docker-compose.custom.yml up -d --build
+#
+# License Compliance Policy:
+#   `--extra knowledge-ocr` (which pulls AGPL-3.0 `pymupdf` / `fitz`) is
+#   EXPLICITLY EXCLUDED from ALL image variants (`lite` and `full`) and verified
+#   absent at build time.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Stage 1 — Custom Frontend Build (ZERON 薪莫愁 Overlay)
+# ---------------------------------------------------------------------------
+FROM node:20-slim AS frontend-builder
+
+ARG NPM_REGISTRY=
+ARG NODE_MAX_OLD_SPACE_SIZE=4096
+WORKDIR /build/dashboard
+
+COPY dashboard/package.json dashboard/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    set -eu; \
+    if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi; \
+    npm ci --no-audit \
+    || { echo "npm ci failed — retrying clean"; rm -rf node_modules; npm ci --no-audit; }; \
+    test -x node_modules/.bin/vite
+
+COPY dashboard/ ./
+COPY custom/dashboard/ ../custom/dashboard/
+
+RUN mkdir -p ../src/octop/dashboard
+
+# Build using the lockfile-pinned vite binary and custom overlay config
+RUN NODE_ENV=production \
+    NODE_OPTIONS="--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE}" \
+    ./node_modules/.bin/vite build --config ../custom/dashboard/vite.config.ts
+
+# Fail fast if ZERON 薪莫愁 branding did not land in built SPA output
+RUN node -e ' \
+    const fs = require("node:fs"); \
+    const html = fs.readFileSync("../src/octop/dashboard/index.html", "utf8"); \
+    const manifest = fs.readFileSync("../src/octop/dashboard/manifest.json", "utf8"); \
+    if (!html.includes("ZERON 薪莫愁")) throw new Error("index.html missing ZERON 薪莫愁"); \
+    if (html.includes("<title>Octop</title>")) throw new Error("index.html still has <title>Octop</title>"); \
+    if (!manifest.includes("ZERON 薪莫愁")) throw new Error("manifest.json missing ZERON 薪莫愁"); \
+    console.log("Verified ZERON 薪莫愁 frontend build output."); \
+'
+
+
+# ---------------------------------------------------------------------------
+# Stage 2 — Python 3.12 Runtime + zeron-xmc-ext Extension
+# ---------------------------------------------------------------------------
+FROM python:3.12-slim AS runtime
+
+LABEL maintainer="ZERON 薪莫愁 Team"
+LABEL org.opencontainers.image.title="ZERON 薪莫愁"
+LABEL org.opencontainers.image.description="ZERON 薪莫愁 — Enterprise self-hosted AI assistant platform built on TencentCloud/Octop."
+LABEL org.opencontainers.image.source="https://github.com/pinedu/Octop"
+LABEL org.opencontainers.image.licenses="MIT"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/data \
+    OCTOP_BIND_HOST=0.0.0.0 \
+    OCTOP_PORT=8088 \
+    OCTOP_LOG_LEVEL=info \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    ZERON_XMC_DISABLE_SELF_UPDATE=true \
+    ZERON_XMC_BRAND_NAME="ZERON 薪莫愁" \
+    ZERON_XMC_BRAND_SHORT_NAME="ZERON" \
+    ZERON_XMC_PRIMARY_COLOR="#1677ff"
+
+ARG PIP_INDEX_URL=
+ARG PIP_TRUSTED_HOST=
+ARG APT_MIRROR=
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    if [ -n "$APT_MIRROR" ]; then \
+        printf 'Types: deb\nURIs: https://%s/debian\nSuites: trixie trixie-updates\nComponents: main contrib non-free non-free-firmware\n\nTypes: deb\nURIs: https://%s/debian-security\nSuites: trixie-security\nComponents: main contrib non-free non-free-firmware\n' \
+            "$APT_MIRROR" "$APT_MIRROR" > /etc/apt/sources.list.d/debian.sources; \
+    fi \
+    && apt-get update && apt-get install -y --no-install-recommends \
+        libffi-dev \
+        libgl1 \
+        libglib2.0-0 \
+        curl \
+        git \
+        postgresql-client \
+        ripgrep \
+    && rm -rf /var/lib/apt/lists/*
+
+# Reuse Node 20 runtime from frontend-builder for Node-based skills/tools
+COPY --from=frontend-builder /usr/local/bin/node /usr/local/bin/node
+COPY --from=frontend-builder /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version && npm --version && npx --version
+
+COPY --from=ghcr.io/astral-sh/uv:0.7 /uv /uvx /bin/
+
+WORKDIR /app
+
+# Install locked upstream dependencies first for layer caching.
+# COMPLIANCE: `--extra knowledge-ocr` (pymupdf / AGPL-3.0) is EXPLICITLY EXCLUDED
+# from BOTH `lite` and `full` variants!
+ARG OCTOP_IMAGE_VARIANT=full
+COPY pyproject.toml uv.lock README.md LICENSE ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    if [ -n "$PIP_INDEX_URL" ]; then \
+        export UV_INDEX_URL="$PIP_INDEX_URL"; \
+        if [ -n "$PIP_TRUSTED_HOST" ]; then export UV_INSECURE_HOST="$PIP_TRUSTED_HOST"; fi; \
+    fi \
+    && case "$OCTOP_IMAGE_VARIANT" in \
+         full|lite) ;; \
+         *) echo "OCTOP_IMAGE_VARIANT must be full or lite" >&2; exit 1 ;; \
+       esac \
+    && apt-get update && apt-get install -y --no-install-recommends build-essential \
+    && if [ "$OCTOP_IMAGE_VARIANT" = "lite" ]; then \
+         uv sync --frozen --no-install-project --no-dev --extra browser; \
+       else \
+         uv sync --frozen --no-install-project --no-dev \
+           --extra browser --extra desktop --extra local-embedding; \
+       fi \
+    && apt-get purge -y --auto-remove build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV PATH="/app/.venv/bin:$PATH" \
+    PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright
+
+COPY src/ ./src/
+COPY --from=frontend-builder /build/src/octop/dashboard/ ./src/octop/dashboard/
+
+COPY .env.example ./
+COPY custom/VERSION ./custom/VERSION
+COPY custom/THIRD_PARTY_NOTICES.md ./THIRD_PARTY_NOTICES.md
+COPY custom/backend/ ./custom/backend/
+COPY deploy/docker/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+COPY deploy/docker/bake-desktop.sh /usr/local/bin/bake-desktop.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh /usr/local/bin/bake-desktop.sh
+
+# Install Octop project (without AGPL knowledge-ocr) + ZERON 薪莫愁 backend extension
+ARG OCTOP_IMAGE_VARIANT=full
+RUN --mount=type=cache,target=/root/.cache/uv \
+    if [ -n "$PIP_INDEX_URL" ]; then \
+        export UV_INDEX_URL="$PIP_INDEX_URL"; \
+        if [ -n "$PIP_TRUSTED_HOST" ]; then export UV_INSECURE_HOST="$PIP_TRUSTED_HOST"; fi; \
+    fi \
+    && if [ "$OCTOP_IMAGE_VARIANT" = "lite" ]; then \
+         uv sync --frozen --no-dev --extra browser; \
+       else \
+         uv sync --frozen --no-dev \
+           --extra browser --extra desktop --extra local-embedding \
+         && .venv/bin/python -c "import fastembed, huggingface_hub, mss, onnxruntime; import importlib.util; assert importlib.util.find_spec('pynput') is not None" \
+         && apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk; \
+       fi \
+    && uv pip install --python /app/.venv/bin/python ./custom/backend \
+    && .venv/bin/python -c "import importlib.metadata as md, importlib.util, octop, zeron_xmc; eps = [ep.name for ep in md.entry_points(group='octop.extensions')]; assert 'zeron_xmc' in eps, f'missing zeron_xmc entry point: {eps}'; assert importlib.util.find_spec('fitz') is None and importlib.util.find_spec('pymupdf') is None, 'AGPL pymupdf/fitz must NOT be installed'" \
+    && .venv/bin/python -c "import cubesandbox; from octop_harness.backends.cube_sandbox import CubeSandbox" \
+    && if dpkg -s build-essential >/dev/null 2>&1; then \
+         apt-get purge -y --auto-remove build-essential; \
+       fi \
+    && rm -rf /var/lib/apt/lists/* /tmp/*
+
+# Match upstream bundled-components contract (full bakes desktop; lite marks unbundled)
+ARG OCTOP_IMAGE_VARIANT=full
+RUN if [ "$OCTOP_IMAGE_VARIANT" = "lite" ]; then \
+      mkdir -p /etc/octop \
+      && printf '%s\n' '{"desktop": false, "browser": false, "laya": false}' \
+        > /etc/octop/bundled-components.json; \
+    else \
+      bash /usr/local/bin/bake-desktop.sh; \
+    fi
+
+RUN mkdir -p /data/.octop
+
+EXPOSE 8088
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
+    CMD ["sh", "-c", "curl -f http://localhost:${OCTOP_PORT:-8088}/api/health || exit 1"]
+
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD []

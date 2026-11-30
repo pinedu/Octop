@@ -1,0 +1,31 @@
+# =============================================================================
+# ZERON 薪莫愁 — Fork-only Git Ignore Rules (Zero Edits to Root .gitignore)
+# =============================================================================
+
+# Python build / test / lint caches inside custom/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+backend/build/
+backend/dist/
+
+# Frontend / Desktop local dependencies & build outputs inside custom/
+dashboard/node_modules/
+dashboard/dist/
+dashboard/.cache/
+desktop/out/
+desktop/dist/
+desktop/release/
+
+# Local secrets & environment scratch
+*.local.env
+.env.local
+
+# Keep prebuilt Harness plugin UI bundles trackable when explicitly committed
+# (root .gitignore globally ignores `dist/`).
+!plugins/**/ui/dist/
+!plugins/**/ui/dist/**

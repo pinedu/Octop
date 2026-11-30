@@ -1,0 +1,107 @@
+# =============================================================================
+# ZERON 薪莫愁 — Custom Secondary-Development Makefile
+#
+# Usage (Git Bash / WSL / Linux / macOS, from repository root):
+#   make -f custom/Makefile.custom <target>
+#
+# CRITICAL uv rule (uv 0.10+):
+#   Plain `uv run ...` performs an exact sync against root `uv.lock`, which
+#   UNINSTALLS editable `./custom/backend` (`zeron-xmc-ext`). Every backend
+#   target below MUST use `uv sync --inexact` + `uv run --no-sync`.
+#
+# Windows PowerShell equivalents (when GNU make / bash is not used):
+#   install-custom:
+#     uv sync --inexact; uv pip install -e ./custom/backend; Push-Location dashboard; npm ci; Pop-Location
+#   dev-backend-custom:
+#     uv run --no-sync octop run
+#   dev-frontend-custom:
+#     Push-Location dashboard; npx vite --host --config ../custom/dashboard/vite.config.ts; Pop-Location
+#   typecheck-custom:
+#     Push-Location dashboard; npx tsc -p ../custom/dashboard/tsconfig.json --noEmit; Pop-Location
+#   build-frontend-custom:
+#     Push-Location dashboard; $env:NODE_ENV="production"; $env:NODE_OPTIONS="--max-old-space-size=4096"; npx vite build --config ../custom/dashboard/vite.config.ts; Pop-Location
+#   test-backend-custom:
+#     uv run --no-sync pytest custom/backend/tests -v
+# =============================================================================
+
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+REPO_ROOT     := $(shell pwd)
+DASHBOARD_DIR := $(REPO_ROOT)/dashboard
+CUSTOM_VITE   := ../custom/dashboard/vite.config.ts
+CUSTOM_TSCFG  := ../custom/dashboard/tsconfig.json
+
+.PHONY: help
+help:
+	@echo "ZERON 薪莫愁 — Custom Build & Dev Targets"
+	@echo ""
+	@echo "Usage: make -f custom/Makefile.custom <target>"
+	@echo ""
+	@echo "Setup:"
+	@echo "  install-custom         uv sync --inexact + editable custom/backend + dashboard npm ci"
+	@echo ""
+	@echo "Development:"
+	@echo "  dev-backend-custom     Run backend with zeron-xmc-ext loaded (uv run --no-sync octop run)"
+	@echo "  dev-frontend-custom    Run Vite dev server with custom/dashboard/vite.config.ts"
+	@echo ""
+	@echo "Quality & Build:"
+	@echo "  lint-backend-custom    Ruff check custom/backend & custom/plugins"
+	@echo "  check-license-custom   Verify AGPL pymupdf/fitz is NOT installed in .venv"
+	@echo "  typecheck-custom       tsc --noEmit against custom/dashboard/tsconfig.json"
+	@echo "  build-frontend-custom  Production Vite build -> src/octop/dashboard/ (4GB heap)"
+	@echo "  test-backend-custom    Run custom/backend/tests with uv run --no-sync"
+	@echo "  test-all-custom        Full custom + upstream compatibility gate"
+
+.PHONY: install-custom
+install-custom:
+	@echo "[install-custom] Syncing upstream uv.lock (inexact) and installing custom/backend..."
+	uv sync --inexact
+	uv pip install -e ./custom/backend
+	@echo "[install-custom] Installing dashboard npm dependencies..."
+	cd $(DASHBOARD_DIR) && npm ci
+	@echo "[install-custom] Done."
+
+.PHONY: dev-backend-custom
+dev-backend-custom:
+	@echo "[dev-backend-custom] Starting ZERON 薪莫愁 backend (uv run --no-sync)..."
+	uv run --no-sync octop run
+
+.PHONY: dev-frontend-custom
+dev-frontend-custom:
+	@echo "[dev-frontend-custom] Starting custom Vite dev server..."
+	cd $(DASHBOARD_DIR) && npx vite --host --config $(CUSTOM_VITE)
+
+.PHONY: lint-backend-custom
+lint-backend-custom:
+	@echo "[lint-backend-custom] Ruff check custom/backend & custom/plugins..."
+	uv run --no-sync ruff check custom/backend custom/plugins
+
+.PHONY: check-license-custom
+check-license-custom:
+	@echo "[check-license-custom] Verifying pymupdf/fitz (AGPL-3.0) is absent..."
+	uv run --no-sync python -c "import importlib.util, sys; bad=[m for m in ('fitz','pymupdf') if importlib.util.find_spec(m) is not None]; sys.exit(f'PROHIBITED AGPL MODULE INSTALLED: {bad}') if bad else print('OK: pymupdf/fitz not installed.')"
+
+.PHONY: typecheck-custom
+typecheck-custom:
+	@echo "[typecheck-custom] Typechecking custom/dashboard..."
+	cd $(DASHBOARD_DIR) && npx tsc -p $(CUSTOM_TSCFG) --noEmit
+
+.PHONY: build-frontend-custom
+build-frontend-custom:
+	@echo "[build-frontend-custom] Building ZERON 薪莫愁 dashboard -> src/octop/dashboard/..."
+	cd $(DASHBOARD_DIR) && NODE_ENV=production NODE_OPTIONS="--max-old-space-size=4096" npx vite build --config $(CUSTOM_VITE)
+	@echo "[build-frontend-custom] Done."
+
+.PHONY: test-backend-custom
+test-backend-custom:
+	@echo "[test-backend-custom] Running custom/backend/tests..."
+	uv run --no-sync pytest custom/backend/tests -v
+
+.PHONY: test-all-custom
+test-all-custom: lint-backend-custom check-license-custom test-backend-custom
+	@echo "[test-all-custom] Running upstream extension & DB schema compatibility tests..."
+	uv run --no-sync pytest tests/unit/infra/test_extensions.py tests/unit/db/test_db_pool.py -q
+	$(MAKE) -f custom/Makefile.custom typecheck-custom
+	$(MAKE) -f custom/Makefile.custom build-frontend-custom
+	@echo "[test-all-custom] ALL CHECKS PASSED."
