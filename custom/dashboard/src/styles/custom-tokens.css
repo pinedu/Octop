@@ -1,0 +1,71 @@
+/* ==========================================================================
+   ZERON 薪莫愁 — Non-Invasive Design Token & White-Label Override Layer
+   Imported strictly AFTER @upstream/main.tsx so cascade wins cleanly.
+   Primary Brand: Sapphire Blue (#1677ff) + Warm Gold Spark (#f59e0b)
+   ========================================================================== */
+
+/* Beat upstream html[data-theme="light"] (0,1,1) with html:root[data-theme=...] (0,2,1) */
+html:root[data-theme="light"] {
+  --zeron-sapphire: #1677ff;
+  --zeron-sapphire-hover: #4096ff;
+  --zeron-sapphire-soft: rgba(22, 119, 255, 0.08);
+  --zeron-gold: #f59e0b;
+  --zeron-gold-soft: rgba(245, 158, 11, 0.12);
+  --zeron-gold-border: rgba(245, 158, 11, 0.32);
+
+  --fn-bg-layout: #f3f6fb;
+  --fn-bg-page: #f3f6fb;
+  --fn-bg-sidebar: #f8fafd;
+  --fn-bg-hover: rgba(22, 119, 255, 0.05);
+  --fn-bg-active: rgba(22, 119, 255, 0.1);
+  --fn-bg-selected: rgba(22, 119, 255, 0.08);
+  --fn-logo-color: #1677ff;
+  --fn-border-primary: #e4e9f2;
+  --fn-radius-md: 8px;
+  --fn-radius-lg: 12px;
+}
+
+html:root[data-theme="dark"] {
+  --zeron-sapphire: #4096ff;
+  --zeron-sapphire-hover: #69b1ff;
+  --zeron-sapphire-soft: rgba(64, 150, 255, 0.14);
+  --zeron-gold: #fbbf24;
+  --zeron-gold-soft: rgba(251, 191, 36, 0.14);
+  --zeron-gold-border: rgba(251, 191, 36, 0.34);
+
+  --fn-bg-layout: #0b0f17;
+  --fn-bg-page: #0b0f17;
+  --fn-bg-sidebar: #101623;
+  --fn-bg-hover: rgba(64, 150, 255, 0.08);
+  --fn-bg-active: rgba(64, 150, 255, 0.16);
+  --fn-bg-selected: rgba(64, 150, 255, 0.12);
+  --fn-logo-color: #69b1ff;
+  --fn-border-primary: rgba(148, 163, 184, 0.14);
+}
+
+/* Ant Design v5 uses prefixCls="octop" (App.tsx:133) -> target .octop-*, NOT .ant-* */
+.octop-btn-primary {
+  font-weight: 500;
+  box-shadow: 0 2px 6px rgba(22, 119, 255, 0.18);
+}
+
+.octop-btn-primary:hover {
+  box-shadow: 0 4px 12px rgba(22, 119, 255, 0.26);
+}
+
+.octop-card {
+  border-color: var(--fn-border-primary);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Non-invasively hide hardcoded upstream GitHub / octop.cloud / download.octop.cloud links
+   without shadowing high-churn AvatarDropdown.tsx or UpdateConfig.tsx */
+a[href="https://github.com/TencentCloud/Octop"],
+a[href^="https://github.com/TencentCloud/Octop/"],
+a[href="https://octop.cloud"],
+a[href^="https://octop.cloud/"],
+a[href*="download.octop.cloud"] {
+  display: none !important;
+}

@@ -1,0 +1,94 @@
+{
+  "app": {
+    "pageTitle": "ZERON 薪莫愁"
+  },
+  "login": {
+    "subtitle": "ZERON 薪莫愁 · 企业级智能协作与数字员工平台"
+  },
+  "setupWizard": {
+    "subtitle": "欢迎使用 ZERON 薪莫愁"
+  },
+  "onboarding": {
+    "intro": {
+      "title": "欢迎使用 ZERON 薪莫愁"
+    }
+  },
+  "invite": {
+    "subtitle": "输入邀请码，创建账号，即可开始使用 ZERON 薪莫愁。"
+  },
+  "chatWelcome": {
+    "greeting": "你好，欢迎来到 ZERON 薪莫愁",
+    "description": "智能协同、知识沉淀与业务自动化，一站式高效完成",
+    "inputPlaceholder": "向 ZERON 薪莫愁智能助手提问，或输入任务需求…"
+  },
+  "errors": {
+    "offlineTitle": "无法连接 ZERON 薪莫愁 服务"
+  },
+  "pwa": {
+    "installAsAppDesc": "将 ZERON 薪莫愁 安装为桌面应用，随时一键打开。",
+    "desktopStep2": "或打开浏览器菜单，选择「{{action}} ZERON 薪莫愁」/ Install ZERON 薪莫愁"
+  },
+  "skills": {
+    "octop-assistant": "ZERON 薪莫愁 助手",
+    "octop_assistant": "ZERON 薪莫愁 助手"
+  },
+  "memory": {
+    "conversationRole": {
+      "assistant": "ZERON 薪莫愁"
+    }
+  },
+  "connectors": {
+    "weknoraNotFound": "未在 ZERON 薪莫愁 主机的 127.0.0.1:8080 检测到 WeKnora"
+  },
+  "advancedSettings": {
+    "update": {
+      "description": "当前版本由 ZERON 薪莫愁 受控发布通道统一维护；如需升级，请联系平台管理员按内部发布流程执行。"
+    }
+  },
+  "nav": {
+    "zeronOverview": "平台概览"
+  },
+  "zeronOverview": {
+    "title": "平台概览",
+    "subtitle": "ZERON 薪莫愁 企业级智能协作与数字员工平台",
+    "refresh": "刷新状态",
+    "brandBannerTag": "企业扩展工作台",
+    "brandBannerDesc": "统一入口管理智能对话、数字专家、企业知识库与扩展插件，助力薪酬与业务团队高效协同。",
+    "versionLabel": "平台版本",
+    "releaseModeLabel": "更新策略",
+    "releaseModeManaged": "受控发布（已锁定上游自动覆盖）",
+    "releaseModeStandard": "标准更新",
+    "healthLabel": "扩展服务状态",
+    "healthHealthy": "运行正常",
+    "healthDegraded": "离线回退模式",
+    "schemaLabel": "扩展数据结构",
+    "quickAccessTitle": "快捷入口",
+    "quickAccessDesc": "一键直达高频工作空间",
+    "quickChat": "智能对话",
+    "quickChatDesc": "与数字员工开展多轮协作与任务执行",
+    "quickExperts": "数字专家",
+    "quickExpertsDesc": "配置与编排岗位专属 AI 专家与团队",
+    "quickKnowledge": "知识库",
+    "quickKnowledgeDesc": "沉淀企业制度、薪酬口径与业务文档",
+    "quickPlugins": "插件中心",
+    "quickPluginsDesc": "管理 ZERON 薪莫愁 工具扩展与连接能力",
+    "profileTitle": "员工扩展档案",
+    "profileDesc": "数据持久化存储于 ZERON 薪莫愁 独立扩展表，不影响上游核心数据结构",
+    "employeeNo": "工号",
+    "employeeNoPlaceholder": "例如：ZR-10086",
+    "department": "所属部门",
+    "departmentPlaceholder": "例如：薪酬与效能中心",
+    "jobTitle": "岗位职级",
+    "jobTitlePlaceholder": "例如：高级薪酬运营专家",
+    "costCenter": "成本中心",
+    "costCenterPlaceholder": "例如：CC-HR-001",
+    "notes": "协作备注",
+    "notesPlaceholder": "填写个人偏好、负责业务线或协作说明…",
+    "saveProfile": "保存档案",
+    "resetProfile": "重置修改",
+    "saveSuccess": "员工扩展档案已保存",
+    "saveFailed": "保存员工扩展档案失败",
+    "loadProfileError": "无法加载扩展档案，请确认扩展服务已启用",
+    "lastUpdated": "最近更新"
+  }
+}

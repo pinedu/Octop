@@ -1,0 +1,94 @@
+{
+  "app": {
+    "pageTitle": "ZERON 薪莫愁"
+  },
+  "login": {
+    "subtitle": "ZERON 薪莫愁 · Enterprise Intelligent Collaboration & AI Agent Platform"
+  },
+  "setupWizard": {
+    "subtitle": "Welcome to ZERON 薪莫愁"
+  },
+  "onboarding": {
+    "intro": {
+      "title": "Welcome to ZERON 薪莫愁"
+    }
+  },
+  "invite": {
+    "subtitle": "Enter your invite code, create an account, then start using ZERON 薪莫愁."
+  },
+  "chatWelcome": {
+    "greeting": "Welcome to ZERON 薪莫愁",
+    "description": "Intelligent collaboration, enterprise knowledge, and workflow automation in one workspace",
+    "inputPlaceholder": "Ask ZERON 薪莫愁 AI Assistant or describe your task..."
+  },
+  "errors": {
+    "offlineTitle": "Cannot reach the ZERON 薪莫愁 server"
+  },
+  "pwa": {
+    "installAsAppDesc": "Install ZERON 薪莫愁 as an app for one-tap access anytime.",
+    "desktopStep2": "Or open the browser menu and choose \"{{action}} ZERON 薪莫愁\""
+  },
+  "skills": {
+    "octop-assistant": "ZERON 薪莫愁 Assistant",
+    "octop_assistant": "ZERON 薪莫愁 Assistant"
+  },
+  "memory": {
+    "conversationRole": {
+      "assistant": "ZERON 薪莫愁"
+    }
+  },
+  "connectors": {
+    "weknoraNotFound": "WeKnora not found at 127.0.0.1:8080 on the ZERON 薪莫愁 host"
+  },
+  "advancedSettings": {
+    "update": {
+      "description": "Updates are managed through the ZERON 薪莫愁 controlled release pipeline. Contact your administrator to upgrade."
+    }
+  },
+  "nav": {
+    "zeronOverview": "Platform Overview"
+  },
+  "zeronOverview": {
+    "title": "Platform Overview",
+    "subtitle": "ZERON 薪莫愁 Enterprise AI Collaboration Workspace",
+    "refresh": "Refresh",
+    "brandBannerTag": "Enterprise Extension Workspace",
+    "brandBannerDesc": "Unified workspace for AI chat, domain experts, knowledge bases, and plugins — built for worry-free payroll and operations.",
+    "versionLabel": "Platform Version",
+    "releaseModeLabel": "Release Channel",
+    "releaseModeManaged": "Managed Release (Upstream Overwrite Guarded)",
+    "releaseModeStandard": "Standard",
+    "healthLabel": "Extension Health",
+    "healthHealthy": "Operational",
+    "healthDegraded": "Fallback Mode",
+    "schemaLabel": "Extension Schema",
+    "quickAccessTitle": "Quick Access",
+    "quickAccessDesc": "Jump directly to core workspaces",
+    "quickChat": "AI Chat",
+    "quickChatDesc": "Collaborate with AI agents on daily operations",
+    "quickExperts": "Experts",
+    "quickExpertsDesc": "Configure specialized digital employees and teams",
+    "quickKnowledge": "Knowledge Bases",
+    "quickKnowledgeDesc": "Manage policies, payroll guidelines, and documents",
+    "quickPlugins": "Plugins",
+    "quickPluginsDesc": "Manage ZERON 薪莫愁 tool extensions and integrations",
+    "profileTitle": "Extended Member Profile",
+    "profileDesc": "Persisted in isolated ZERON 薪莫愁 extension tables without modifying upstream schema",
+    "employeeNo": "Employee ID",
+    "employeeNoPlaceholder": "e.g. ZR-10086",
+    "department": "Department",
+    "departmentPlaceholder": "e.g. Compensation & Operations",
+    "jobTitle": "Job Title",
+    "jobTitlePlaceholder": "e.g. Senior Payroll Specialist",
+    "costCenter": "Cost Center",
+    "costCenterPlaceholder": "e.g. CC-HR-001",
+    "notes": "Collaboration Notes",
+    "notesPlaceholder": "Add role preferences, business scope, or notes...",
+    "saveProfile": "Save Profile",
+    "resetProfile": "Reset",
+    "saveSuccess": "Extended profile saved",
+    "saveFailed": "Failed to save extended profile",
+    "loadProfileError": "Could not load extended profile — verify the extension API is active",
+    "lastUpdated": "Last updated"
+  }
+}
