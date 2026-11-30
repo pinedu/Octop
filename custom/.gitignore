@@ -20,6 +20,12 @@ dashboard/.cache/
 desktop/out/
 desktop/dist/
 desktop/release/
+desktop/.cache/
+desktop/portable/
+*.exe
+*.msi
+*.blockmap
+*.zip
 
 # Local secrets & environment scratch
 *.local.env

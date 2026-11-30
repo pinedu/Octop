@@ -9,6 +9,7 @@ const currentDir =
     ? __dirname
     : path.dirname(fileURLToPath(import.meta.url));
 
+const repoRoot = path.resolve(currentDir, "../..");
 const customResourcesDir = path.resolve(currentDir, "resources");
 
 function pickResource(filename: string, upstreamFallback: string): string {
@@ -16,11 +17,36 @@ function pickResource(filename: string, upstreamFallback: string): string {
   return fs.existsSync(candidate) ? candidate : upstreamFallback;
 }
 
+function readPyprojectVersion(): string | null {
+  try {
+    const raw = fs.readFileSync(path.resolve(repoRoot, "pyproject.toml"), "utf8");
+    const match = raw.match(/^\s*version\s*=\s*"([^"]+)"/m);
+    return match ? match[1].trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function toElectronSemver(pep440Version: string): string {
+  const converted = pep440Version.replace(
+    /^(\d+\.\d+\.\d+)(a|b|rc)(\d+)$/,
+    (_match, base: string, stage: string, number: string) =>
+      `${base}-${{ a: "alpha", b: "beta", rc: "rc" }[stage as "a" | "b" | "rc"]}.${number}`,
+  );
+  if (!/^\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?$/.test(converted)) {
+    throw new Error(`Unsupported ZERON release version: ${pep440Version}`);
+  }
+  return converted;
+}
+
 const productName = "ZERON 薪莫愁";
 const productVersion =
-  process.env.ZERON_VERSION ??
-  process.env.OCTOP_VERSION ??
+  process.env.ZERON_VERSION?.trim() ||
+  process.env.OCTOP_VERSION?.trim() ||
+  readPyprojectVersion() ||
   upstreamConfig.extraMetadata.version;
+
+const electronVersion = toElectronSemver(productVersion);
 
 const artifactName = process.env.OCTOP_PLATFORM
   ? `ZERON-XinMoChou-desktop-${process.env.OCTOP_PLATFORM}-${productVersion}.\${ext}`
@@ -34,20 +60,53 @@ const dmgBackground = pickResource(
   "resources/dmg-background.png",
 );
 
+const portableResourcesDir = process.env.ZERON_PORTABLE_STAGE_DIR?.trim()
+  ? path.resolve(process.env.ZERON_PORTABLE_STAGE_DIR.trim())
+  : fs.existsSync(
+        path.resolve(currentDir, ".cache/portable/portable-version.json"),
+      )
+    ? path.resolve(currentDir, ".cache/portable")
+    : "resources/portable";
+
+const outputDir = process.env.ZERON_DESKTOP_OUT_DIR?.trim()
+  ? path.resolve(process.env.ZERON_DESKTOP_OUT_DIR.trim())
+  : path.resolve(currentDir, "release");
+
+const rebrandedMacExtendInfo = Object.fromEntries(
+  Object.entries(upstreamConfig.mac.extendInfo ?? {}).map(([k, v]) => [
+    k,
+    typeof v === "string" ? v.replace(/\bOctop\b/g, productName) : v,
+  ]),
+);
+
 export default {
   ...upstreamConfig,
+  extraMetadata: {
+    ...upstreamConfig.extraMetadata,
+    name: "zeron-xinmouchou",
+    version: electronVersion,
+    productName,
+    description: `${productName} — 企业智能协同桌面端`,
+    author: { name: productName },
+  },
+  copyright: `Copyright © ${productName}`,
   productName,
   appId: "com.zeron.xinmouchou",
   artifactName,
+  directories: {
+    ...upstreamConfig.directories,
+    output: outputDir,
+  },
   extraResources: [
     { from: iconIco, to: "icon.ico" },
     { from: iconPng, to: "icon.png" },
-    { from: "resources/portable", to: "portable" },
+    { from: portableResourcesDir, to: "portable" },
     { from: "build/linux-desktop-shortcut.sh", to: "linux-desktop-shortcut.sh" },
   ],
   mac: {
     ...upstreamConfig.mac,
     icon: iconIcns,
+    extendInfo: rebrandedMacExtendInfo,
   },
   afterPack(context: { electronPlatformName: string; appOutDir: string }): void {
     if (context.electronPlatformName !== "darwin") return;
@@ -68,11 +127,19 @@ export default {
     ...upstreamConfig.win,
     icon: iconIco,
   },
+  nsis: {
+    ...upstreamConfig.nsis,
+    shortcutName: productName,
+    uninstallDisplayName: productName,
+    installerIcon: iconIco,
+    uninstallerIcon: iconIco,
+    installerHeaderIcon: iconIco,
+  },
   linux: {
     ...upstreamConfig.linux,
     executableName: "zeron-xinmouchou",
     icon: iconPng,
-    maintainer: "ZERON 薪莫愁",
+    maintainer: productName,
   },
   deb: {
     ...upstreamConfig.deb,

@@ -19,13 +19,17 @@ function resolveUiLocale(lng?: string): UiLocale {
   return lng?.startsWith("zh") ? "zh" : "en";
 }
 
-// Intercept ALL future addResourceBundle calls (including upstream's module-local
-// prefetchFallback & hydrateServerLabels closures) so upstream bundles are sanitized
-// and custom ZERON overrides are NEVER wiped by lazy fallback loading.
-const rawAddResourceBundle = upstreamI18n.addResourceBundle.bind(upstreamI18n);
+type AddResourceBundleFn = typeof upstreamI18n.addResourceBundle;
+
+// In i18next, `addResourceBundle` and `getResourceBundle` are undefined until
+// `i18n.init()` creates the internal ResourceStore. Install the interceptor
+// lazily once initialized (never `.bind()` at module top level!).
+let rawAddResourceBundle: AddResourceBundleFn | null = null;
 let applyingCustom = false;
 
 function applyCustomOverlay(locale: UiLocale): void {
+  installAddResourceBundlePatch();
+  if (!rawAddResourceBundle) return;
   applyingCustom = true;
   try {
     rawAddResourceBundle(
@@ -40,24 +44,40 @@ function applyCustomOverlay(locale: UiLocale): void {
   }
 }
 
-upstreamI18n.addResourceBundle = function patchedAddResourceBundle(
-  lng: string,
-  ns: string,
-  resources: unknown,
-  deep?: boolean,
-  overwrite?: boolean,
-) {
-  if (!applyingCustom && ns === "translation") {
-    const sanitized = sanitizeResourceTree(resources);
-    const result = rawAddResourceBundle(lng, ns, sanitized, deep, overwrite);
-    applyCustomOverlay(resolveUiLocale(lng));
-    return result;
-  }
-  return rawAddResourceBundle(lng, ns, resources, deep, overwrite);
-};
+function installAddResourceBundlePatch(): void {
+  if (rawAddResourceBundle) return;
+  if (typeof upstreamI18n.addResourceBundle !== "function") return;
+
+  const bound = upstreamI18n.addResourceBundle.bind(upstreamI18n);
+  rawAddResourceBundle = bound;
+
+  upstreamI18n.addResourceBundle = function patchedAddResourceBundle(
+    lng: string,
+    ns: string,
+    resources: unknown,
+    deep?: boolean,
+    overwrite?: boolean,
+  ) {
+    if (!applyingCustom && ns === "translation") {
+      const sanitized = sanitizeResourceTree(resources);
+      const result = bound(lng, ns, sanitized, deep, overwrite);
+      applyCustomOverlay(resolveUiLocale(lng));
+      return result;
+    }
+    return bound(lng, ns, resources, deep, overwrite);
+  };
+}
+
+// Patch immediately if already initialized (e.g. HMR), otherwise as soon as
+// i18next initializes its store (before fallback prefetch / label hydration).
+installAddResourceBundlePatch();
+upstreamI18n.on("initialized", installAddResourceBundlePatch);
 
 export async function ensureLocaleBundle(locale: UiLocale): Promise<void> {
   await upstreamEnsureLocaleBundle(locale);
+  installAddResourceBundlePatch();
+  if (!rawAddResourceBundle) return;
+
   const existing = upstreamI18n.getResourceBundle(locale, "translation") as
     | Record<string, unknown>
     | undefined;
@@ -88,6 +108,9 @@ export async function ensureLocaleBundle(locale: UiLocale): Promise<void> {
 
 export async function initI18n(): Promise<void> {
   await upstreamInitI18n();
+  installAddResourceBundlePatch();
+  if (!rawAddResourceBundle) return;
+
   // i18n.init({ resources }) loads the primary locale without calling addResourceBundle,
   // so sanitize the initial bundle in place and merge our explicit overrides on top.
   const locale = resolveUiLocale(upstreamI18n.language);

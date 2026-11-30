@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,14 +12,30 @@ const currentDir =
 
 const repoRoot = path.resolve(currentDir, "../..");
 const desktopSrcDir = path.resolve(repoRoot, "desktop/src");
+const upstreamRendererDir = path.resolve(desktopSrcDir, "renderer");
 const upstreamRendererAssetsDir = path.resolve(
   desktopSrcDir,
   "renderer/src/assets",
 );
+const upstreamMainIndex = path.resolve(desktopSrcDir, "main/index.ts");
+const upstreamMainWindow = path.resolve(
+  desktopSrcDir,
+  "main/windows/main-window.ts",
+);
+const upstreamEarlyWindow = path.resolve(
+  desktopSrcDir,
+  "main/windows/early-window.ts",
+);
+const upstreamAppMenu = path.resolve(
+  desktopSrcDir,
+  "main/windows/app-menu.ts",
+);
+const upstreamTray = path.resolve(desktopSrcDir, "main/windows/tray.ts");
 const upstreamUpdateCoordinator = path.resolve(
   desktopSrcDir,
   "main/update/update-coordinator.ts",
 );
+
 const customRendererAssetsDir = path.resolve(currentDir, "renderer-assets");
 const customUpdateCoordinator = path.resolve(
   currentDir,
@@ -26,14 +43,57 @@ const customUpdateCoordinator = path.resolve(
 );
 
 const BRAND_TITLE = "ZERON 薪莫愁";
+const BRAND_APP_ID = "com.zeron.xinmouchou";
+const IS_WIN = process.platform === "win32";
 
 function toPosix(filePath: string): string {
   return filePath.replace(/\\/g, "/");
 }
 
+function normalizeForCompare(filePath: string): string {
+  const resolved = path.resolve(filePath);
+  return IS_WIN ? resolved.toLowerCase() : resolved;
+}
+
+function samePath(a: string, b: string): boolean {
+  return normalizeForCompare(a) === normalizeForCompare(b);
+}
+
 function isInsideDir(filePath: string, dirPath: string): boolean {
-  const rel = path.relative(dirPath, filePath);
+  const rel = path.relative(
+    normalizeForCompare(dirPath),
+    normalizeForCompare(filePath),
+  );
   return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+function gitStamp(args: string[], envName: string): string {
+  const fromEnv = process.env[envName]?.trim();
+  if (fromEnv) return fromEnv;
+  try {
+    return execFileSync("git", args, {
+      cwd: repoRoot,
+      encoding: "utf8",
+      timeout: 5000,
+      windowsHide: true,
+    }).trim();
+  } catch {
+    return "";
+  }
+}
+
+function replaceRequired(
+  code: string,
+  target: string,
+  replacement: string,
+  label: string,
+): string {
+  if (!code.includes(target)) {
+    throw new Error(
+      `[zeron-desktop-overlay] Expected literal not found in ${label}: ${JSON.stringify(target)}`,
+    );
+  }
+  return code.split(target).join(replacement);
 }
 
 /**
@@ -120,11 +180,84 @@ function zeronDesktopMainOverlayPlugin() {
 
       const cleanId = path.resolve(resolved.id.split("?")[0]);
       if (
-        cleanId === upstreamUpdateCoordinator &&
+        samePath(cleanId, upstreamUpdateCoordinator) &&
         fs.existsSync(customUpdateCoordinator)
       ) {
         return toPosix(customUpdateCoordinator);
       }
+      return null;
+    },
+
+    transform(code: string, id: string) {
+      const cleanId = path.resolve(id.split("?")[0]);
+
+      if (samePath(cleanId, upstreamMainIndex)) {
+        let out = code;
+        out = replaceRequired(
+          out,
+          '"关于 Octop" : "About Octop"',
+          `"关于 ${BRAND_TITLE}" : "About ${BRAND_TITLE}"`,
+          "main/index.ts (about title)",
+        );
+        out = replaceRequired(
+          out,
+          'message: "Octop"',
+          `message: "${BRAND_TITLE}"`,
+          "main/index.ts (about message)",
+        );
+        out = replaceRequired(
+          out,
+          'created.setToolTip("Octop")',
+          `created.setToolTip("${BRAND_TITLE}")`,
+          "main/index.ts (tray tooltip)",
+        );
+        return out;
+      }
+
+      if (samePath(cleanId, upstreamMainWindow)) {
+        return replaceRequired(
+          code,
+          'title: "Octop"',
+          `title: "${BRAND_TITLE}"`,
+          "main/windows/main-window.ts",
+        );
+      }
+
+      if (samePath(cleanId, upstreamEarlyWindow)) {
+        return replaceRequired(
+          code,
+          'title: "Octop"',
+          `title: "${BRAND_TITLE}"`,
+          "main/windows/early-window.ts",
+        );
+      }
+
+      if (samePath(cleanId, upstreamAppMenu)) {
+        let out = code;
+        out = replaceRequired(
+          out,
+          '"关于 Octop"',
+          `"关于 ${BRAND_TITLE}"`,
+          "main/windows/app-menu.ts (zh)",
+        );
+        out = replaceRequired(
+          out,
+          '"About Octop"',
+          `"About ${BRAND_TITLE}"`,
+          "main/windows/app-menu.ts (en)",
+        );
+        return out;
+      }
+
+      if (samePath(cleanId, upstreamTray)) {
+        return replaceRequired(
+          code,
+          '"com.tencent.octop"',
+          `"${BRAND_APP_ID}"`,
+          "main/windows/tray.ts (AUMI)",
+        );
+      }
+
       return null;
     },
   };
@@ -178,11 +311,13 @@ function zeronDesktopRendererOverlayPlugin() {
 
       if (
         cleanId.endsWith("/renderer/src/base.less") ||
-        cleanId.endsWith("/renderer/src/splash.module.less")
+        cleanId.endsWith("/renderer/src/splash.module.less") ||
+        cleanId.endsWith("/renderer/src/error.module.less")
       ) {
         return code
           .replace(/rgba\(232,\s*93,\s*117,/g, "rgba(22, 119, 255,")
           .replace(/rgba\(240,\s*139,\s*154,/g, "rgba(105, 177, 255,")
+          .replace(/rgba\(217,\s*75,\s*100,/g, "rgba(22, 119, 255,")
           .replace(/#e85d75/gi, "#1677ff")
           .replace(/#d14a62/gi, "#0958d9")
           .replace(/#fdf1f3/gi, "#e6f4ff")
@@ -216,12 +351,32 @@ function zeronDesktopRendererOverlayPlugin() {
   };
 }
 
+type BuildSection = {
+  outDir?: string;
+  rollupOptions?: { input?: Record<string, string>; [key: string]: unknown };
+  [key: string]: unknown;
+};
+
 type ElectronViteShape = {
-  main?: { plugins?: unknown[]; [key: string]: unknown };
-  preload?: Record<string, unknown>;
-  renderer?: {
+  main?: {
+    define?: Record<string, unknown>;
     plugins?: unknown[];
-    server?: { fs?: { allow?: string[]; [key: string]: unknown }; [key: string]: unknown };
+    build?: BuildSection;
+    [key: string]: unknown;
+  };
+  preload?: {
+    plugins?: unknown[];
+    build?: BuildSection;
+    [key: string]: unknown;
+  };
+  renderer?: {
+    root?: string;
+    plugins?: unknown[];
+    build?: BuildSection;
+    server?: {
+      fs?: { allow?: string[]; [key: string]: unknown };
+      [key: string]: unknown;
+    };
     [key: string]: unknown;
   };
 };
@@ -231,17 +386,62 @@ function mergeConfig(base: ElectronViteShape): ElectronViteShape {
     ...base,
     main: {
       ...base.main,
+      define: {
+        ...base.main?.define,
+        "process.env.OCTOP_GIT_COMMIT": JSON.stringify(
+          gitStamp(["rev-parse", "HEAD"], "GITHUB_SHA"),
+        ),
+        "process.env.OCTOP_GIT_DATE": JSON.stringify(
+          gitStamp(["log", "-1", "--format=%cI"], "OCTOP_GIT_DATE"),
+        ),
+      },
       plugins: [
         zeronDesktopMainOverlayPlugin(),
         ...(base.main?.plugins ?? []),
       ],
+      build: {
+        ...base.main?.build,
+        outDir: path.resolve(desktopSrcDir, "out/main"),
+        rollupOptions: {
+          ...base.main?.build?.rollupOptions,
+          input: {
+            index: path.resolve(desktopSrcDir, "main/index.ts"),
+          },
+        },
+      },
+    },
+    preload: {
+      ...base.preload,
+      build: {
+        ...base.preload?.build,
+        outDir: path.resolve(desktopSrcDir, "out/preload"),
+        rollupOptions: {
+          ...base.preload?.build?.rollupOptions,
+          input: {
+            index: path.resolve(desktopSrcDir, "preload/index.ts"),
+            early: path.resolve(desktopSrcDir, "preload/early.ts"),
+          },
+        },
+      },
     },
     renderer: {
       ...base.renderer,
+      root: upstreamRendererDir,
       plugins: [
         zeronDesktopRendererOverlayPlugin(),
         ...(base.renderer?.plugins ?? []),
       ],
+      build: {
+        ...base.renderer?.build,
+        outDir: path.resolve(desktopSrcDir, "out/renderer"),
+        rollupOptions: {
+          ...base.renderer?.build?.rollupOptions,
+          input: {
+            splash: path.resolve(upstreamRendererDir, "splash.html"),
+            error: path.resolve(upstreamRendererDir, "error.html"),
+          },
+        },
+      },
       server: {
         ...base.renderer?.server,
         fs: {
