@@ -1,0 +1,7 @@
+id: zeron-starter-plugin
+version: 0.1.0
+name: ZERON 薪莫愁企业示例插件
+description: ZERON 薪莫愁企业级工具插件模板（支持可配置租户信息与薪酬核对清单生成）
+icon: "🏢"
+kind: tool
+entry: main.py
