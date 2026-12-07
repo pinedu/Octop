@@ -12,6 +12,9 @@ html:root[data-theme="light"] {
   --zeron-gold: #f59e0b;
   --zeron-gold-soft: rgba(245, 158, 11, 0.12);
   --zeron-gold-border: rgba(245, 158, 11, 0.32);
+  --zeron-online: #16a34a;
+  --zeron-online-soft: rgba(22, 163, 74, 0.12);
+  --zeron-studio-surface: #ffffff;
 
   --fn-bg-layout: #f3f6fb;
   --fn-bg-page: #f3f6fb;
@@ -32,6 +35,9 @@ html:root[data-theme="dark"] {
   --zeron-gold: #fbbf24;
   --zeron-gold-soft: rgba(251, 191, 36, 0.14);
   --zeron-gold-border: rgba(251, 191, 36, 0.34);
+  --zeron-online: #22c55e;
+  --zeron-online-soft: rgba(34, 197, 94, 0.14);
+  --zeron-studio-surface: #0e1420;
 
   --fn-bg-layout: #0b0f17;
   --fn-bg-page: #0b0f17;

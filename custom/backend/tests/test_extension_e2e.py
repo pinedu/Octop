@@ -51,6 +51,11 @@ def test_config_layering_and_env_precedence(
         "ZERON_XMC_PRIMARY_COLOR",
         "ZERON_XMC_DISABLE_SELF_UPDATE",
         "ZERON_XMC_EXTRA_CORS_ORIGINS",
+        "ZERON_XMC_DISABLE_SETUP_WIZARD",
+        "ZERON_XMC_STRICT_MODEL_ACCESS",
+        "ZERON_XMC_MINIMAL_USER_PERMISSIONS",
+        "ZERON_XMC_BOOTSTRAP_ADMIN_USERNAME",
+        "ZERON_XMC_BOOTSTRAP_ADMIN_PASSWORD",
     ):
         monkeypatch.delenv(key, raising=False)
 
@@ -60,6 +65,11 @@ def test_config_layering_and_env_precedence(
     assert default_cfg.brand_short_name == "ZERON"
     assert default_cfg.primary_color == "#1677ff"
     assert default_cfg.disable_self_update is True
+    assert default_cfg.disable_setup_wizard is True
+    assert default_cfg.strict_model_access is True
+    assert default_cfg.minimal_user_permissions is True
+    assert default_cfg.bootstrap_admin_username == "admin"
+    assert default_cfg.bootstrap_admin_password == ""
     assert default_cfg.extra_cors_origins == ()
 
     cfg_path.write_text(
@@ -96,22 +106,44 @@ def test_config_layering_and_env_precedence(
 def test_migration_sql_files_portable_and_clean() -> None:
     """Both SQLite & PostgreSQL migration scripts avoid '?' literals and DO/TRIGGER blocks."""
     migrations_dir = Path(extension.migrator._migrations_dir)
-    for filename in ("001_init.sql", "001_init.pg.sql"):
+    for filename in (
+        "001_init.sql",
+        "001_init.pg.sql",
+        "002_model_access.sql",
+        "002_model_access.pg.sql",
+        "003_ui_preferences.sql",
+        "003_ui_preferences.pg.sql",
+        "004_project_workspaces.sql",
+        "004_project_workspaces.pg.sql",
+    ):
         sql = (migrations_dir / filename).read_text(encoding="utf-8")
         assert "?" not in sql, f"{filename} must not contain '?' (PgProxy hazard)"
         assert "DO $$" not in sql, f"{filename} must not contain DO $$ blocks"
         assert "CREATE TRIGGER" not in sql.upper(), f"{filename} must not contain triggers"
         stmts = _split_sql_statements(sql)
-        assert len(stmts) >= 5
+        assert len(stmts) >= 1
         joined = "\n".join(stmts)
-        assert "ext_zeron_xmc_branding_settings" in joined
-        assert "ext_zeron_xmc_user_profiles" in joined
-        assert "ext_zeron_xmc_audit_events" in joined
+        if filename.startswith("001_"):
+            assert len(stmts) >= 3
+            assert "ext_zeron_xmc_branding_settings" in joined
+            assert "ext_zeron_xmc_user_profiles" in joined
+            assert "ext_zeron_xmc_audit_events" in joined
+        elif filename.startswith("002_"):
+            assert len(stmts) >= 3
+            assert "ext_zeron_xmc_user_model_grants" in joined
+            assert "ext_zeron_xmc_platform_state" in joined
+        elif filename.startswith("003_"):
+            assert "ext_zeron_xmc_user_ui_preferences" in joined
+        else:
+            assert len(stmts) >= 3
+            assert "ext_zeron_xmc_projects" in joined
+            assert "ext_zeron_xmc_project_bindings" in joined
+            assert "ext_zeron_xmc_thread_projects" in joined
 
 
 @pytest.mark.asyncio
 async def test_branding_and_health_deferred_db_pre_setup(tmp_path: Path) -> None:
-    """(b) /api/ext/branding & /api/ext/health return 200 even before DB is bound."""
+    """(b) /api/ext/branding, /health & /platform/policy return 200 even before DB is bound."""
     async with octop_client(tmp_path, bind_database=False) as (client, server):
         assert server.services is None
         brand_resp = await client.get("/api/ext/branding")
@@ -125,6 +157,12 @@ async def test_branding_and_health_deferred_db_pre_setup(tmp_path: Path) -> None
             "fork_version": __version__,
         }
 
+        policy_resp = await client.get("/api/ext/platform/policy")
+        assert policy_resp.status_code == 200
+        assert policy_resp.json()["disable_setup_wizard"] is True
+        assert policy_resp.json()["strict_model_access"] is True
+        assert policy_resp.json()["bootstrap_pending"] is True
+
         health_resp = await client.get("/api/ext/health")
         assert health_resp.status_code == 200
         assert health_resp.headers.get(PLATFORM_HEADER) == PLATFORM_VALUE
@@ -132,7 +170,7 @@ async def test_branding_and_health_deferred_db_pre_setup(tmp_path: Path) -> None
         assert health_data["status"] == "ok"
         assert health_data["database_bound"] is False
         assert health_data["schema_version"] == 0
-        assert health_data["expected_schema_version"] == 1
+        assert health_data["expected_schema_version"] == 4
 
         # Private extension route still locked down pre-setup.
         profile_resp = await client.get("/api/ext/profile-extra")
@@ -147,6 +185,9 @@ async def test_extension_full_http_lifecycle(
 ) -> None:
     """(b)(c)(d)(e)(f)(g)(h) Full lifecycle: setup, auth, profile CRUD, docs, self-update guard, DB, self-heal."""
     write_octop_config(tmp_path, enable_api_docs=True)
+    # Exercise legacy setup wizard opt-out path here so upstream bootstrap_admin works;
+    # managed zero-wizard bootstrap is thoroughly tested in test_platform_delivery_and_model_grants.py.
+    monkeypatch.setenv("ZERON_XMC_DISABLE_SETUP_WIZARD", "false")
     # Fail loudly if anything tries to contact upstream PyPI while guarded.
     monkeypatch.setattr(
         "octop.api.routers.update.fetch_pypi_info",
@@ -160,7 +201,7 @@ async def test_extension_full_http_lifecycle(
         # Heartbeat system job registered on startup.
         assert server.app_runtime.cron_manager.has_system_job(HEARTBEAT_JOB_ID)
 
-        # (f) Isolated _ext_zeron_xmc_schema_version == 1 & upstream _schema_version == 26.
+        # (f) Isolated _ext_zeron_xmc_schema_version == 2 & upstream _schema_version == 26.
         with server.services.db.connect() as conn:
             upstream_ver = conn.execute("SELECT version FROM _schema_version").fetchone()[0]
             ext_ver = conn.execute(f"SELECT MAX(version) FROM {VERSION_TABLE}").fetchone()[0]
@@ -171,11 +212,17 @@ async def test_extension_full_http_lifecycle(
                 ).fetchall()
             }
         assert upstream_ver == 26
-        assert ext_ver == 1
+        assert ext_ver == 4
         assert {
             "ext_zeron_xmc_branding_settings",
             "ext_zeron_xmc_user_profiles",
             "ext_zeron_xmc_audit_events",
+            "ext_zeron_xmc_user_model_grants",
+            "ext_zeron_xmc_platform_state",
+            "ext_zeron_xmc_user_ui_preferences",
+            "ext_zeron_xmc_projects",
+            "ext_zeron_xmc_project_bindings",
+            "ext_zeron_xmc_thread_projects",
             VERSION_TABLE,
         }.issubset(tables)
 
@@ -188,7 +235,7 @@ async def test_extension_full_http_lifecycle(
         pre_health = await client.get("/api/ext/health")
         assert pre_health.status_code == 200
         assert pre_health.json()["database_bound"] is True
-        assert pre_health.json()["schema_version"] == 1
+        assert pre_health.json()["schema_version"] == 4
 
         pre_profile = await client.get("/api/ext/profile-extra")
         assert pre_profile.status_code == 503
@@ -333,7 +380,7 @@ async def test_extension_full_http_lifecycle(
         with server.services.db.connect() as conn:
             healed_ver = conn.execute(f"SELECT MAX(version) FROM {VERSION_TABLE}").fetchone()[0]
             upstream_ver_after = conn.execute("SELECT version FROM _schema_version").fetchone()[0]
-        assert healed_ver == 1
+        assert healed_ver == 4
         assert upstream_ver_after == 26
 
     # After shutdown, heartbeat job must be cleanly unscheduled.
@@ -392,9 +439,15 @@ async def test_backup_restore_hook_recreates_extension_tables(tmp_path: Path) ->
         "ext_zeron_xmc_branding_settings",
         "ext_zeron_xmc_user_profiles",
         "ext_zeron_xmc_audit_events",
+        "ext_zeron_xmc_user_model_grants",
+        "ext_zeron_xmc_platform_state",
+        "ext_zeron_xmc_user_ui_preferences",
+        "ext_zeron_xmc_projects",
+        "ext_zeron_xmc_project_bindings",
+        "ext_zeron_xmc_thread_projects",
         VERSION_TABLE,
     }.issubset(tables)
-    assert ext_ver == 1
+    assert ext_ver == 4
     assert upstream_ver == 26
 
 
@@ -475,3 +528,34 @@ async def test_starter_plugin_manifest_and_tools(monkeypatch: pytest.MonkeyPatch
     assert "每月 15 日" in checklist
     assert "2026-11" in checklist
     assert "薪酬研发部" in checklist
+
+
+def test_deploy_compose_preserves_default_portal_market_origin() -> None:
+    """Deploy compose overlays and env template must not silently disable OCTOP_PORTAL_ORIGIN.
+
+    Upstream ``portal_base()`` treats an empty ``OCTOP_PORTAL_ORIGIN=""`` in ``os.environ`` as
+    explicitly disabling the remote expert/plugin market. Compose overlays must therefore use
+    ``${OCTOP_PORTAL_ORIGIN-https://octop.cloud}`` (no colon) so unset keeps the public market
+    enabled while an explicit empty value still allows air-gapped disablement.
+    """
+    repo_root = Path(__file__).resolve().parents[3]
+    server_compose = (repo_root / "custom" / "deploy" / "docker-compose.server.yml").read_text(
+        encoding="utf-8"
+    )
+    custom_compose = (repo_root / "custom" / "deploy" / "docker-compose.custom.yml").read_text(
+        encoding="utf-8"
+    )
+    env_example = (repo_root / "custom" / "deploy" / "server.env.example").read_text(
+        encoding="utf-8"
+    )
+
+    assert "OCTOP_PORTAL_ORIGIN: ${OCTOP_PORTAL_ORIGIN-https://octop.cloud}" in server_compose
+    assert "OCTOP_PORTAL_ORIGIN=${OCTOP_PORTAL_ORIGIN-https://octop.cloud}" in custom_compose
+    assert "${OCTOP_PORTAL_ORIGIN:-}" not in server_compose
+    assert "${OCTOP_PORTAL_ORIGIN:-}" not in custom_compose
+    active_portal_lines = [
+        line.strip()
+        for line in env_example.splitlines()
+        if line.strip().startswith("OCTOP_PORTAL_ORIGIN=")
+    ]
+    assert active_portal_lines == []

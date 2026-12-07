@@ -8,6 +8,22 @@
   "setupWizard": {
     "subtitle": "Welcome to ZERON 薪莫愁"
   },
+  "managedSetup": {
+    "title": "{{brand}} · Awaiting Operations Provisioning",
+    "description": "This platform is delivered in managed business mode. Interactive database and model initialization wizards are disabled; operations provision the database and initial administrator via deployment configuration, and admins assign models dynamically.",
+    "opsGuideTitle": "Provisioning instructions (set environment variables and restart)",
+    "opsGuideHint": "Password must be at least 8 characters with letters and digits. You can also run `python -m zeron_xmc.bootstrap --password <strong-password>`.",
+    "goToLogin": "Go to Sign In",
+    "loginPendingTitle": "Initial administrator not provisioned yet",
+    "loginPendingDesc": "Please ask your administrator/ops team to configure ZERON_XMC_BOOTSTRAP_ADMIN_PASSWORD (or run python -m zeron_xmc.bootstrap), then reload to sign in."
+  },
+  "modelConfig": {
+    "promptTitle": "No Assigned Models Yet",
+    "promptMessage": "Configure a provider under Admin → Models first, then assign models to users under Admin → Model Access.",
+    "promptMessageNoPermission": "No AI models have been assigned to your account yet. Please contact your platform administrator to grant model access before starting a chat.",
+    "chatDisabledTitle": "Chat Unavailable",
+    "chatDisabledMessage": "No models are assigned to your account yet. Please contact an administrator."
+  },
   "onboarding": {
     "intro": {
       "title": "Welcome to ZERON 薪莫愁"
@@ -18,11 +34,17 @@
   },
   "chatWelcome": {
     "greeting": "Welcome to ZERON 薪莫愁",
-    "description": "Intelligent collaboration, enterprise knowledge, and workflow automation in one workspace",
-    "inputPlaceholder": "Ask ZERON 薪莫愁 AI Assistant or describe your task..."
+    "description": "Intelligent collaboration, grouped project conversations, enterprise knowledge, and workflow automation in one workspace",
+    "inputPlaceholder": "How can I help you today? @ to add context, / for skills & commands"
   },
   "errors": {
     "offlineTitle": "Cannot reach the ZERON 薪莫愁 server"
+  },
+  "apiErrors": {
+    "DESKTOP_WORKSPACE_OFFLINE": "The local folder bound to this project is offline. Open the ZERON desktop client on that device, or switch this conversation to cloud execution.",
+    "PROJECT_NOT_FOUND": "Project workspace not found or access denied.",
+    "WORKSPACE_FS_ERROR": "Local workspace file operation failed. Please verify folder permissions and path.",
+    "TEAM_MEMBER_NOT_STANDALONE": "Built-in team-only specialists belong exclusively to their integrated team and cannot be used standalone or mixed into custom teams."
   },
   "pwa": {
     "installAsAppDesc": "Install ZERON 薪莫愁 as an app for one-tap access anytime.",
@@ -30,7 +52,19 @@
   },
   "skills": {
     "octop-assistant": "ZERON 薪莫愁 Assistant",
-    "octop_assistant": "ZERON 薪莫愁 Assistant"
+    "octop_assistant": "ZERON 薪莫愁 Assistant",
+    "daily-report-builder": "Labor Daily Report Builder",
+    "daily_report_builder": "Labor Daily Report Builder",
+    "weekly-report-builder": "Labor Weekly Report Builder",
+    "weekly_report_builder": "Labor Weekly Report Builder",
+    "month-report-builder": "Labor Monthly Report Builder",
+    "month_report_builder": "Labor Monthly Report Builder",
+    "wage-pay-judge": "Wage Over/Underpayment Audit",
+    "wage_pay_judge": "Wage Over/Underpayment Audit",
+    "face-circle": "Group Photo Face Counter",
+    "face_circle": "Group Photo Face Counter",
+    "livesite-bridge": "LiveSite Data Bridge",
+    "livesite_bridge": "LiveSite Data Bridge"
   },
   "memory": {
     "conversationRole": {
@@ -38,7 +72,8 @@
     }
   },
   "connectors": {
-    "weknoraNotFound": "WeKnora not found at 127.0.0.1:8080 on the ZERON 薪莫愁 host"
+    "weknoraNotFound": "WeKnora not found at 127.0.0.1:8080 on the ZERON 薪莫愁 host",
+    "noCredentials": "First use · Click to enter token"
   },
   "advancedSettings": {
     "update": {
@@ -46,7 +81,119 @@
     }
   },
   "nav": {
-    "zeronOverview": "Platform Overview"
+    "zeronOverview": "Platform Overview",
+    "modelGrants": "Model Access",
+    "capabilitiesHub": "Capabilities Hub"
+  },
+  "capabilitiesHub": {
+    "title": "Capabilities Hub",
+    "subtitle": "Manage AI experts, business skills (daily/weekly/monthly reports), and data connectors in one hub",
+    "tabExperts": "Experts",
+    "tabSkills": "Skills",
+    "tabConnectors": "Connectors",
+    "skillTargetExpert": "Target Agent:",
+    "skillsHint": "Preloaded with labor daily/weekly/monthly report builders, wage audit, and face annotation skills",
+    "subTabSkills": "Skills",
+    "subTabPlugins": "Plugin Bundles",
+    "noExpertForSkills": "No eligible expert available yet. Enable or create one under Experts first."
+  },
+  "projects": {
+    "sectionTitle": "Project Folders",
+    "chatsSectionTitle": "Chat History",
+    "noChats": "Conversations will appear here after you start chatting",
+    "noStandaloneChats": "Conversations will appear here after you start chatting",
+    "addProject": "Select local project folder",
+    "newChat": "New Chat",
+    "cloudMode": "Cloud Chat",
+    "localOnline": "Desktop Online",
+    "localOffline": "Desktop Offline",
+    "rebindFolder": "Rebind local folder",
+    "switchToCloud": "Run in Cloud",
+    "settingsTitle": "Project Workspace Settings"
+  },
+  "studio": {
+    "title": "Studio",
+    "tabFiles": "Files",
+    "tabDeliverables": "Outputs",
+    "tabTerminal": "Terminal",
+    "tabBrowser": "Browser",
+    "bottomDeliverablesPrefix": "Outputs:",
+    "locateFile": "Reveal File"
+  },
+  "modelGrants": {
+    "title": "Model Access Allocation",
+    "subtitle": "Centrally manage provider credentials and dynamically assign usable models to individual users or user groups with immediate effect",
+    "manageProviders": "Configure Providers",
+    "manageUsers": "Users & Groups",
+    "manageGroups": "Manage Groups",
+    "refresh": "Refresh",
+    "policyTitle": "Strict Model Access Control Enabled",
+    "strictModeTag": "Default Deny · Explicit Grant",
+    "standardModeTag": "Standard Mode",
+    "policyDesc": "Standard users start with zero usable models and cannot inspect provider endpoints or credentials. They can only use models directly assigned here or inherited from enabled user groups. Administrators retain access to all enabled models.",
+    "statUsableModels": "Usable Chat Models",
+    "statUsableModelsSub": "Enabled models with valid provider credentials",
+    "statAssignedUsers": "Authorized Users",
+    "statAssignedUsersSub": "Standard users with at least 1 usable model",
+    "statUnassignedUsers": "Pending Assignment",
+    "statUnassignedUsersSub": "Cannot chat until a model is assigned",
+    "statGrantedGroups": "Authorized Groups",
+    "statGrantedGroupsSub": "Members inherit group model grants",
+    "noModelsBannerTitle": "No usable chat models configured",
+    "noModelsBannerDesc": "Add a model provider and enable at least one chat model under Admin → Models before assigning models to users.",
+    "goConfigureModels": "Configure Models",
+    "tabUsers": "By User ({{count}})",
+    "tabGroups": "By Group ({{count}})",
+    "searchUsersPlaceholder": "Search username, name, or email...",
+    "filterNormalUsers": "Standard Users",
+    "filterUnassigned": "Unassigned",
+    "filterAssigned": "Assigned",
+    "filterIncludeAdmins": "Include Admins",
+    "batchGrant": "Batch Grant ({{count}})",
+    "batchRevoke": "Batch Revoke ({{count}})",
+    "colUser": "User",
+    "colGroups": "Groups",
+    "colDirectModels": "Direct Grants",
+    "colGroupModels": "Group Inherited",
+    "colEffective": "Status",
+    "colAction": "Action",
+    "roleAdmin": "Admin",
+    "disabledTag": "Disabled",
+    "adminAllModels": "All Models (Admin)",
+    "adminExempt": "Unrestricted",
+    "effectiveCount": "{{count}} usable",
+    "unassignedBadge": "Unassigned",
+    "assignAction": "Assign Models",
+    "groupsHint": "Models granted to an enabled group are immediately inherited by all group members. Disabling a group revokes inherited access immediately.",
+    "colGroupName": "User Group",
+    "colMembers": "Members",
+    "colAssignedModels": "Assigned Models",
+    "groupEnabled": "Enabled",
+    "groupDisabled": "Disabled",
+    "memberCount": "{{count}} members",
+    "emptyGroups": "No user groups yet — create one under Users → Groups",
+    "userDrawerTitle": "Assign Models · {{name}}",
+    "groupDrawerTitle": "Group Model Grants · {{name}}",
+    "inheritedNoticeTitle": "Already inherited via user groups (check models below for additional direct grants):",
+    "groupDisabledWarn": "This group is currently disabled. Saved grants will take effect once enabled.",
+    "selectedCount": "{{selected}} / {{total}} selected",
+    "selectAll": "Select All",
+    "clearAll": "Clear",
+    "selectProvider": "Select provider",
+    "unselectProvider": "Unselect provider",
+    "inheritedBadge": "Group",
+    "reasoningBadge": "Reasoning",
+    "noModelsAvailable": "No enabled chat models available",
+    "save": "Save & Apply Immediately",
+    "saveSuccess": "Model access updated and applied immediately",
+    "saveFailed": "Failed to save model access",
+    "loadFailed": "Failed to load model access overview",
+    "batchGrantTitle": "Batch Grant Models ({{count}} users)",
+    "batchRevokeTitle": "Batch Revoke Direct Grants ({{count}} users)",
+    "confirmBatchGrant": "Confirm Grant",
+    "confirmBatchRevoke": "Confirm Revoke",
+    "batchSelectModelHint": "Select at least one model",
+    "batchSuccess": "Batch model access update completed"
   },
   "zeronOverview": {
     "title": "Platform Overview",
@@ -90,5 +237,25 @@
     "saveFailed": "Failed to save extended profile",
     "loadProfileError": "Could not load extended profile — verify the extension API is active",
     "lastUpdated": "Last updated"
+  },
+  "qxbToken": {
+    "modalTitle": "Configure Personal Xinmouchou Data Token",
+    "firstUseTag": "First use · Enter token",
+    "welcomeBannerText": "Built-in Xinmouchou Data Platform connector and Expert Team are ready. Enter your personal token once to enable live data and reports.",
+    "configureNow": "Enter Token",
+    "later": "Later",
+    "isolationTitle": "Per-user isolated Bearer token, securely persisted",
+    "isolationDesc": "Endpoint: {{endpoint}} (Streamable HTTP · Bearer auth). Encrypted and saved strictly in your personal account and workspace for the Expert Team and report plugins.",
+    "tokenLabel": "Personal Access Token (Bearer Token)",
+    "tokenPlaceholder": "Paste your personal token (qat_...)",
+    "tokenHelp": "Paste the raw token (e.g. qat_...). An optional leading 'Bearer ' prefix is stripped automatically.",
+    "tokenRequired": "Please enter your personal access token",
+    "defaultOpenLabel": "Keep enabled by default",
+    "verifyAndSave": "Verify & Save",
+    "saveWithoutVerify": "Save Only",
+    "skipVerifyHint": "Save token without immediate remote probe",
+    "saveSuccess": "Token encrypted and saved to your personal environment",
+    "saveVerifiedCount": "Token verified and saved ({{count}} tools discovered)",
+    "saveFailed": "Failed to verify or save token"
   }
 }

@@ -108,8 +108,20 @@ export function sectionsFromLayout(
     }
   }
 
-  if (customNamedSections.length > 0) {
-    resolved.push(...customNamedSections);
+  for (const customSec of customNamedSections) {
+    const existing = resolved.find((s) => s.id && s.id === customSec.id);
+    if (existing) {
+      const modelsIdx = existing.items.findIndex(
+        (item) => item.key === "models",
+      );
+      if (customSec.id === "admin" && modelsIdx >= 0) {
+        existing.items.splice(modelsIdx + 1, 0, ...customSec.items);
+      } else {
+        existing.items.push(...customSec.items);
+      }
+    } else {
+      resolved.push(customSec);
+    }
   }
 
   return resolved;

@@ -1,0 +1,89 @@
+{
+  "id": "xinmouchou-team-lead",
+  "label": {
+    "zh": "薪莫愁专家团（严总揽）",
+    "en": "Xinmouchou Expert Team (Yan)"
+  },
+  "description": {
+    "zh": "建设工程劳务用工合规与穿透式审计专家团主理人（严总揽），统筹通必达、程明标、时打卡、钱发全四位专家，覆盖五方主体、六个百分百、考勤流水与工资专户全链路分析。",
+    "en": "Xinmouchou labor compliance expert team lead coordinating live data acquisition, six 100% metrics analysis, attendance verification, and payroll audit."
+  },
+  "welcome_message": {
+    "zh": "你好，我是薪莫愁专家团主理人严总揽。请告诉我你要核查的项目名称与统计周期，我将协同通必达、程明标、时打卡、钱发全四位专家为你出具综合合规分析报告。",
+    "en": "Hello, I am Yan, lead of the Xinmouchou Expert Team. Tell me which project and period to audit."
+  },
+  "icon_name": "users",
+  "icon_url": "/experts/avatars/xinmouchou/team.png",
+  "color": "#1677ff",
+  "scene": "legal",
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "六个百分百合规诊断",
+        "en": "Six 100% Compliance"
+      },
+      "description": {
+        "zh": "核查项目六项制度达标率与用工健康度",
+        "en": "Analyze six 100% compliance metrics"
+      },
+      "prompt": {
+        "zh": "分析当前名下项目的六个百分百合规与用工健康度",
+        "en": "Analyze the six 100% compliance and health metrics of current projects."
+      },
+      "color": "#e8f4ff",
+      "icon_name": "shield"
+    },
+    {
+      "title": {
+        "zh": "花名册与月度考勤",
+        "en": "Roster & Attendance"
+      },
+      "description": {
+        "zh": "调取实名制人员底册、合同覆盖率与出勤表",
+        "en": "Retrieve labor roster and monthly attendance"
+      },
+      "prompt": {
+        "zh": "调取当前项目人员花名册与本月考勤出勤表",
+        "en": "Retrieve current project labor roster and monthly attendance table."
+      },
+      "color": "#dcfce7",
+      "icon_name": "users"
+    },
+    {
+      "title": {
+        "zh": "工资专户与离场结算",
+        "en": "Payroll & Settlement Audit"
+      },
+      "description": {
+        "zh": "审计农民工工资专户代发流水与离场未结算隐患",
+        "en": "Audit wage account disbursements and departure settlements"
+      },
+      "prompt": {
+        "zh": "核查最近一期农民工工资专户发放与离场结算明细",
+        "en": "Audit the latest wage account disbursements and departure settlements."
+      },
+      "color": "#fef3c7",
+      "icon_name": "file-text"
+    },
+    {
+      "title": {
+        "zh": "生成劳资日报/周报/月报",
+        "en": "Generate Labor Reports"
+      },
+      "description": {
+        "zh": "一键生成 GB/T 9704 公文版劳资日报、周报或监理月报",
+        "en": "Generate daily, weekly, or monthly compliance reports"
+      },
+      "prompt": {
+        "zh": "请基于当前授权项目数据，帮我生成最近一期的项目劳资日报与超欠付核查摘要",
+        "en": "Generate the latest project labor daily report and wage audit summary."
+      },
+      "color": "#eef2ff",
+      "icon_name": "bar-chart"
+    }
+  ]
+}

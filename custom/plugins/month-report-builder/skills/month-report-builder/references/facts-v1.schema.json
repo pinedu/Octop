@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "qxb_monthly_report_facts v1",
+  "type": "object",
+  "required": ["schemaVersion", "projectId", "month", "datasets"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "projectId": {"type": "string", "minLength": 1},
+    "month": {"type": "string", "pattern": "^[0-9]{4}-?(0[1-9]|1[0-2])$"},
+    "generatedAt": {"type": "string"},
+    "paymentStatus": {"enum": ["issued", "not_issued", "unknown"]},
+    "project": {"type": "object"},
+    "meta": {"type": "object"},
+    "history": {"type": "object", "properties": {"status": {"type": "string"}, "reason": {"type": "string"}}},
+    "datasets": {
+      "type": "object",
+      "properties": {
+        "roster": {"$ref": "#/$defs/envelope"},
+        "salary": {"$ref": "#/$defs/monthly"},
+        "attendance": {"$ref": "#/$defs/monthly"},
+        "payrolls": {"type": "object", "additionalProperties": {"$ref": "#/$defs/payrollEnvelope"}}
+      }
+    }
+  },
+  "$defs": {
+    "envelope": {
+      "type": "object", "required": ["status"],
+      "properties": {
+        "status": {"type": "string"}, "source": {"type": "string"},
+        "reason": {"type": ["string", "null"]}, "items": {"type": "array", "items": {"type": "object"}},
+        "apiTotal": {"type": ["integer", "null"], "minimum": 0},
+        "dbCount": {"type": ["integer", "null"], "minimum": 0},
+        "totalCount": {"type": ["integer", "null"], "minimum": 0}
+      },
+      "if": {"properties": {"status": {"const": "complete"}}, "required": ["status"]},
+      "then": {"required": ["items"]}
+    },
+    "monthly": {
+      "type": "object", "additionalProperties": {"$ref": "#/$defs/envelope"}
+    },
+    "payrollEnvelope": {
+      "type": "object", "required": ["status"],
+      "properties": {
+        "status": {"type": "string"}, "source": {"type": "string"},
+        "items": {"type": "array", "items": {"type": "object"}},
+        "sum": {"type": ["number", "string"]},
+        "totalCount": {"type": "integer", "minimum": 0}
+      },
+      "if": {"properties": {"status": {"const": "complete"}}, "required": ["status"]},
+      "then": {"anyOf": [{"required": ["items"]}, {"required": ["sum", "totalCount"]}]}
+    }
+  }
+}

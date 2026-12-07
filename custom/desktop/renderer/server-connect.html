@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+    />
+    <title>ZERON 薪莫愁 · 连接企业平台</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f6fb;
+        --card: #ffffff;
+        --border: #e5e9f2;
+        --text: #111827;
+        --muted: #6b7280;
+        --primary: #1677ff;
+        --primary-hover: #0958d9;
+        --danger-bg: #fff2f0;
+        --danger-border: #ffccc7;
+        --danger-text: #cf1322;
+        --ok-bg: #f6ffed;
+        --ok-border: #b7eb8f;
+        --ok-text: #389e0d;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0d14;
+          --card: #161822;
+          --border: rgba(255, 255, 255, 0.1);
+          --text: #f3f4f6;
+          --muted: #9ca3af;
+          --primary: #3b82f6;
+          --primary-hover: #60a5fa;
+          --danger-bg: rgba(239, 68, 68, 0.14);
+          --danger-border: rgba(239, 68, 68, 0.35);
+          --danger-text: #fca5a5;
+          --ok-bg: rgba(34, 197, 94, 0.14);
+          --ok-border: rgba(34, 197, 94, 0.35);
+          --ok-text: #86efac;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Microsoft YaHei", sans-serif;
+        background: radial-gradient(
+            620px 320px at 85% 0%,
+            rgba(22, 119, 255, 0.14),
+            transparent 70%
+          ),
+          var(--bg);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-app-region: drag;
+      }
+
+      .card {
+        -webkit-app-region: no-drag;
+        width: 460px;
+        max-width: calc(100vw - 32px);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 32px 28px 26px;
+        box-shadow: 0 20px 50px -24px rgba(15, 23, 42, 0.25);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+
+      .badge {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #1677ff, #0958d9);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .subtitle {
+        margin: 0 0 22px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      input {
+        width: 100%;
+        height: 42px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.16);
+      }
+
+      .hint {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .status {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        display: none;
+      }
+
+      .status.error {
+        display: block;
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-border);
+        color: var(--danger-text);
+      }
+
+      .status.ok {
+        display: block;
+        background: var(--ok-bg);
+        border: 1px solid var(--ok-border);
+        color: var(--ok-text);
+      }
+
+      .actions {
+        margin-top: 20px;
+        display: flex;
+        gap: 10px;
+      }
+
+      button {
+        height: 42px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        padding: 0 16px;
+        transition: opacity 0.15s ease, background 0.15s ease;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      button.primary {
+        flex: 1;
+        border: none;
+        background: var(--primary);
+        color: #ffffff;
+      }
+
+      button.primary:hover:not(:disabled) {
+        background: var(--primary-hover);
+      }
+
+      .footer {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand">
+        <div class="badge">Z</div>
+        <div>
+          <h1>ZERON 薪莫愁</h1>
+        </div>
+      </div>
+      <p class="subtitle">
+        请输入企业平台服务器地址以连接并登录。数据库连接与模型能力由企业管理员在服务端统一维护，客户端无需任何本地初始化配置。
+      </p>
+
+      <form id="connect-form">
+        <label for="server-url">企业服务器地址</label>
+        <input
+          id="server-url"
+          type="url"
+          placeholder="https://ai.your-company.com"
+          autocomplete="url"
+          required
+        />
+        <div class="hint">
+          支持 HTTP / HTTPS 地址（例如 <code>https://ai.company.com</code> 或
+          <code>http://192.168.1.10:8088</code>）。
+        </div>
+
+        <div id="status-box" class="status" role="alert"></div>
+
+        <div class="actions">
+          <button type="button" id="test-btn">测试连接</button>
+          <button type="submit" id="connect-btn" class="primary">
+            连接并进入登录
+          </button>
+        </div>
+      </form>
+
+      <div class="footer">
+        <span>企业客户端模式</span>
+        <span id="version-label">v0.1.0</span>
+      </div>
+    </main>
+
+    <script>
+      const input = document.getElementById("server-url");
+      const statusBox = document.getElementById("status-box");
+      const testBtn = document.getElementById("test-btn");
+      const connectBtn = document.getElementById("connect-btn");
+      const versionLabel = document.getElementById("version-label");
+      const form = document.getElementById("connect-form");
+
+      function setStatus(kind, text) {
+        statusBox.className = kind ? `status ${kind}` : "status";
+        statusBox.textContent = text || "";
+      }
+
+      function setBusy(busy) {
+        testBtn.disabled = busy;
+        connectBtn.disabled = busy;
+        input.disabled = busy;
+      }
+
+      window.zeronConnect.getInitialState().then((state) => {
+        input.value = state.savedUrl || state.defaultUrl || "";
+        versionLabel.textContent = `v${state.version || "0.1.0"}`;
+        if (state.error) {
+          setStatus("error", state.error);
+        }
+        input.focus();
+      });
+
+      testBtn.addEventListener("click", async () => {
+        const raw = input.value.trim();
+        if (!raw) {
+          setStatus("error", "请输入企业服务器地址");
+          return;
+        }
+        setBusy(true);
+        setStatus("", "");
+        try {
+          const res = await window.zeronConnect.probeServer(raw);
+          if (res.ok) {
+            input.value = res.normalizedUrl || raw;
+            setStatus(
+              "ok",
+              `连接成功：${res.brandName || "ZERON 薪莫愁"} (${res.normalizedUrl})`,
+            );
+          } else {
+            setStatus("error", res.error || "无法连接目标服务器");
+          }
+        } catch (err) {
+          setStatus("error", String(err));
+        } finally {
+          setBusy(false);
+        }
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const raw = input.value.trim();
+        if (!raw) {
+          setStatus("error", "请输入企业服务器地址");
+          return;
+        }
+        setBusy(true);
+        setStatus("", "");
+        try {
+          const res = await window.zeronConnect.connectServer(raw);
+          if (!res.ok) {
+            setStatus("error", res.error || "无法连接目标服务器，请检查地址与网络");
+            setBusy(false);
+          }
+        } catch (err) {
+          setStatus("error", String(err));
+          setBusy(false);
+        }
+      });
+    </script>
+  </body>
+</html>

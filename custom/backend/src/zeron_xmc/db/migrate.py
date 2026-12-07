@@ -25,6 +25,12 @@ REQUIRED_TABLES: tuple[str, ...] = (
     "ext_zeron_xmc_branding_settings",
     "ext_zeron_xmc_user_profiles",
     "ext_zeron_xmc_audit_events",
+    "ext_zeron_xmc_user_model_grants",
+    "ext_zeron_xmc_platform_state",
+    "ext_zeron_xmc_user_ui_preferences",
+    "ext_zeron_xmc_projects",
+    "ext_zeron_xmc_project_bindings",
+    "ext_zeron_xmc_thread_projects",
 )
 
 T = TypeVar("T")

@@ -8,8 +8,13 @@ from zeron_xmc.db.repos import (
     AuditEventRepo,
     BrandingSettingsRecord,
     BrandingSettingsRepo,
+    PlatformStateRepo,
+    UserModelGrantRecord,
+    UserModelGrantRepo,
     UserProfileExtraRecord,
     UserProfileExtraRepo,
+    UserUiPreferencesRecord,
+    UserUiPreferencesRepo,
 )
 
 __all__ = [
@@ -18,8 +23,13 @@ __all__ = [
     "BrandingSettingsRecord",
     "BrandingSettingsRepo",
     "ExtensionMigrator",
+    "PlatformStateRepo",
+    "UserModelGrantRecord",
+    "UserModelGrantRepo",
     "UserProfileExtraRecord",
     "UserProfileExtraRepo",
+    "UserUiPreferencesRecord",
+    "UserUiPreferencesRepo",
     "VERSION_TABLE",
     "is_missing_table_error",
 ]

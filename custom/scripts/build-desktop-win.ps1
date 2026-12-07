@@ -29,11 +29,13 @@ param(
 
     [string]$Version = "",
     [string]$OutputDir = "",
+    [string]$ServerUrl = "",
     [string]$PbsBaseUrl = "",
     [string]$PbsTag = "20251209",
     [string]$PbsPy = "3.12.12",
     [string]$GreenUvVersion = "0.12.22",
 
+    [switch]$LocalSidecar,
     [switch]$SkipDashboard,
     [switch]$SkipPortable,
     [switch]$SkipInstallDeps,
@@ -135,18 +137,25 @@ if (-not (Test-Path -LiteralPath $tarExe)) {
     throw "Windows tar.exe not found at $tarExe"
 }
 
+$desktopMode = if ($LocalSidecar) { "local" } else { "remote" }
+
 Write-Host "=== ZERON 薪莫愁 Windows Desktop Build ===" -ForegroundColor Cyan
 Write-Host "RepoRoot  : $repoRoot"
+Write-Host "Mode      : $desktopMode"
+if ($ServerUrl) {
+    Write-Host "ServerUrl : $ServerUrl"
+}
 Write-Host "Platform  : $plat ($builderArchFlag)"
 Write-Host "Version   : $Version"
 Write-Host "OutputDir : $OutputDir"
 
 Push-Location $repoRoot
 try {
-    # -------------------------------------------------------------------------
-    # Step 1: Custom Dashboard -> src/octop/dashboard/
-    # -------------------------------------------------------------------------
-    if (-not $SkipDashboard) {
+    if ($LocalSidecar) {
+        # -------------------------------------------------------------------------
+        # Step 1: Custom Dashboard -> src/octop/dashboard/
+        # -------------------------------------------------------------------------
+        if (-not $SkipDashboard) {
         Write-Host "`n=== Step 1: Building custom ZERON 薪莫愁 Dashboard ===" -ForegroundColor Cyan
         $dashboardDir = Join-Path $repoRoot "dashboard"
         if (-not (Test-Path -LiteralPath (Join-Path $dashboardDir "node_modules"))) {
@@ -408,6 +417,9 @@ print(f"Wrote {out_zip} ({out_zip.stat().st_size} bytes)")
             throw "Staged portable-version.json missing under $stageDir. Run without -SkipPortable."
         }
     }
+    } else {
+        Write-Host "`n=== Remote enterprise client mode: skipping local dashboard & portable Python sidecar ===" -ForegroundColor Cyan
+    }
 
     # -------------------------------------------------------------------------
     # Step 3: Build Electron Shell + Package Windows NSIS Installer
@@ -418,15 +430,12 @@ print(f"Wrote {out_zip} ({out_zip.stat().st_size} bytes)")
         Invoke-Checked -FilePath "npx" -Arguments @("--yes", "pnpm@12.15.0", "--dir", "desktop/src", "install", "--frozen-lockfile")
     }
 
-    Invoke-Checked -FilePath "npx" -Arguments @(
-        "--yes", "pnpm@12.15.0", "--dir", "desktop/src", "exec",
-        "electron-vite", "build", "--config", "../../custom/desktop/electron.vite.config.ts"
-    )
-
     New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
     $savedEnv = @{
         OCTOP_VERSION            = $env:OCTOP_VERSION
         OCTOP_PLATFORM           = $env:OCTOP_PLATFORM
+        ZERON_DESKTOP_MODE       = $env:ZERON_DESKTOP_MODE
+        ZERON_DEFAULT_SERVER_URL = $env:ZERON_DEFAULT_SERVER_URL
         ZERON_PORTABLE_STAGE_DIR = $env:ZERON_PORTABLE_STAGE_DIR
         ZERON_DESKTOP_OUT_DIR    = $env:ZERON_DESKTOP_OUT_DIR
         CSC_LINK                 = $env:CSC_LINK
@@ -437,12 +446,19 @@ print(f"Wrote {out_zip} ({out_zip.stat().st_size} bytes)")
     try {
         $env:OCTOP_VERSION = $Version
         $env:OCTOP_PLATFORM = $plat
+        $env:ZERON_DESKTOP_MODE = $desktopMode
+        $env:ZERON_DEFAULT_SERVER_URL = $ServerUrl
         $env:ZERON_PORTABLE_STAGE_DIR = $stageDir
         $env:ZERON_DESKTOP_OUT_DIR = $OutputDir
         $env:CSC_LINK = ""
         $env:CSC_KEY_PASSWORD = ""
         $env:WIN_CSC_LINK = ""
         $env:WIN_CSC_KEY_PASSWORD = ""
+
+        Invoke-Checked -FilePath "npx" -Arguments @(
+            "--yes", "pnpm@12.15.0", "--dir", "desktop/src", "exec",
+            "electron-vite", "build", "--config", "../../custom/desktop/electron.vite.config.ts"
+        )
 
         Invoke-Checked -FilePath "npx" -Arguments @(
             "--yes", "pnpm@12.15.0", "--dir", "desktop/src", "exec",
@@ -482,18 +498,21 @@ print(f"Wrote {out_zip} ({out_zip.stat().st_size} bytes)")
 
         $installDir = Join-Path $env:LOCALAPPDATA "Programs\zeron-xinmouchou"
         $installedExe = Join-Path $installDir "ZERON 薪莫愁.exe"
-        $sidecarPy = Join-Path $installDir "resources\sidecar\runtime\python.exe"
-        $sidecarLaunch = Join-Path $installDir "resources\sidecar\launch.py"
         $desktopLink = Join-Path ([Environment]::GetFolderPath("Desktop")) "ZERON 薪莫愁.lnk"
         $startMenuLink = Join-Path ([Environment]::GetFolderPath("Programs")) "ZERON 薪莫愁.lnk"
 
-        foreach ($p in @($installedExe, $sidecarPy, $sidecarLaunch, $desktopLink, $startMenuLink)) {
+        $expectedPaths = @($installedExe, $desktopLink, $startMenuLink)
+        if ($LocalSidecar) {
+            $sidecarPy = Join-Path $installDir "resources\sidecar\runtime\python.exe"
+            $sidecarLaunch = Join-Path $installDir "resources\sidecar\launch.py"
+            $expectedPaths += @($sidecarPy, $sidecarLaunch)
+        }
+        foreach ($p in $expectedPaths) {
             if (-not (Test-Path -LiteralPath $p)) {
                 throw "Post-install verification failed: missing $p"
             }
         }
         Write-Host "[PASS] Installed app : $installedExe" -ForegroundColor Green
-        Write-Host "[PASS] Sidecar Python: $sidecarPy" -ForegroundColor Green
         Write-Host "[PASS] Desktop link  : $desktopLink" -ForegroundColor Green
         Write-Host "[PASS] Start Menu    : $startMenuLink" -ForegroundColor Green
     }

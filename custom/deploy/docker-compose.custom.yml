@@ -2,16 +2,21 @@
 # ZERON 薪莫愁 — Docker Compose Overlay (Zero Edits to Upstream Compose)
 #
 # Usage from repository root:
+#   ZERON_XMC_BOOTSTRAP_ADMIN_PASSWORD='<StrongPass123>' \
 #   docker compose \
 #     -f deploy/docker/docker-compose.yml \
 #     -f custom/deploy/docker-compose.custom.yml \
 #     up -d --build
 #
 # Optional environment overrides:
-#   OCTOP_IMAGE_VARIANT=lite    # smaller image without virtual desktop/local embedding
-#   OCTOP_PORT=8088             # HTTP port
-#   ZERON_XMC_IMAGE=...         # custom registry image tag
-#   OCTOP_PORTAL_ORIGIN=""      # disable upstream public plugin/expert market in air-gapped env
+#   OCTOP_IMAGE_VARIANT=lite                  # smaller image without virtual desktop/local embedding
+#   OCTOP_PORT=8088                           # HTTP port
+#   OCTOP_DATABASE_DRIVER=postgresql          # or default silent sqlite
+#   OCTOP_DATABASE_URL=postgresql://...       # ops-managed PostgreSQL DSN
+#   ZERON_XMC_BOOTSTRAP_ADMIN_USERNAME=admin  # initial admin username (ops-provisioned)
+#   ZERON_XMC_BOOTSTRAP_ADMIN_PASSWORD=...    # initial admin password (>=8 chars, letters + digits)
+#   ZERON_XMC_IMAGE=...                       # custom registry image tag
+#   OCTOP_PORTAL_ORIGIN=""                    # disable upstream public plugin/expert market in air-gapped env
 # =============================================================================
 
 services:
@@ -26,13 +31,23 @@ services:
         PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
         NPM_REGISTRY: ${NPM_REGISTRY:-}
         APT_MIRROR: ${APT_MIRROR:-}
+        ZERON_PRELOAD_EMBEDDING_MODEL: ${ZERON_PRELOAD_EMBEDDING_MODEL:-BAAI/bge-small-zh-v1.5}
     image: ${ZERON_XMC_IMAGE:-ghcr.io/pinedu/octop-zeron-xmc:0.1.0}
     container_name: ${ZERON_XMC_CONTAINER_NAME:-zeron-xmc}
     environment:
       - ZERON_XMC_DISABLE_SELF_UPDATE=${ZERON_XMC_DISABLE_SELF_UPDATE:-true}
+      - ZERON_XMC_DISABLE_SETUP_WIZARD=${ZERON_XMC_DISABLE_SETUP_WIZARD:-true}
+      - ZERON_XMC_STRICT_MODEL_ACCESS=${ZERON_XMC_STRICT_MODEL_ACCESS:-true}
+      - ZERON_XMC_MINIMAL_USER_PERMISSIONS=${ZERON_XMC_MINIMAL_USER_PERMISSIONS:-true}
+      - ZERON_XMC_AUTO_ENABLE_KNOWLEDGE=${ZERON_XMC_AUTO_ENABLE_KNOWLEDGE:-true}
+      - ZERON_XMC_KNOWLEDGE_EMBEDDING_MODEL=${ZERON_PRELOAD_EMBEDDING_MODEL:-BAAI/bge-small-zh-v1.5}
+      - ZERON_XMC_BOOTSTRAP_ADMIN_USERNAME=${ZERON_XMC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      - ZERON_XMC_BOOTSTRAP_ADMIN_PASSWORD=${ZERON_XMC_BOOTSTRAP_ADMIN_PASSWORD:-}
+      - ZERON_XMC_BOOTSTRAP_ADMIN_DISPLAY_NAME=${ZERON_XMC_BOOTSTRAP_ADMIN_DISPLAY_NAME:-平台管理员}
+      - ZERON_XMC_BOOTSTRAP_ADMIN_EMAIL=${ZERON_XMC_BOOTSTRAP_ADMIN_EMAIL:-}
       - ZERON_XMC_BRAND_NAME=${ZERON_XMC_BRAND_NAME:-ZERON 薪莫愁}
       - ZERON_XMC_BRAND_SHORT_NAME=${ZERON_XMC_BRAND_SHORT_NAME:-ZERON}
       - ZERON_XMC_PRIMARY_COLOR=${ZERON_XMC_PRIMARY_COLOR:-#1677ff}
       - ZERON_XMC_EXTRA_CORS_ORIGINS=${ZERON_XMC_EXTRA_CORS_ORIGINS:-}
-      - OCTOP_PORTAL_ORIGIN=${OCTOP_PORTAL_ORIGIN:-}
+      - OCTOP_PORTAL_ORIGIN=${OCTOP_PORTAL_ORIGIN-https://octop.cloud}
       - OCTOP_MARKET_REMOTE_ORIGIN=${OCTOP_MARKET_REMOTE_ORIGIN:-}

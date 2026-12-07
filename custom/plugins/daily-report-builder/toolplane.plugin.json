@@ -1,0 +1,10 @@
+{
+  "name": "劳资日报生成",
+  "summary": "生成项目劳资日报 docx，GB/T 9704 公文版式，自建 OOXML 骨架不依赖模板，含六项制度状态与当日考勤。",
+  "tags": [
+    "wage",
+    "report",
+    "docx",
+    "daily"
+  ]
+}

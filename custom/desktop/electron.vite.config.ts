@@ -45,6 +45,9 @@ const customUpdateCoordinator = path.resolve(
 const BRAND_TITLE = "ZERON 薪莫愁";
 const BRAND_APP_ID = "com.zeron.xinmouchou";
 const IS_WIN = process.platform === "win32";
+const IS_REMOTE_CLIENT =
+  (process.env.ZERON_DESKTOP_MODE ?? "remote").trim().toLowerCase() !== "local";
+const DEFAULT_SERVER_URL = (process.env.ZERON_DEFAULT_SERVER_URL ?? "").trim();
 
 function toPosix(filePath: string): string {
   return filePath.replace(/\\/g, "/");
@@ -382,6 +385,80 @@ type ElectronViteShape = {
 };
 
 function mergeConfig(base: ElectronViteShape): ElectronViteShape {
+  if (IS_REMOTE_CLIENT) {
+    return {
+      ...base,
+      main: {
+        ...base.main,
+        define: {
+          ...base.main?.define,
+          "process.env.ZERON_DEFAULT_SERVER_URL": JSON.stringify(
+            DEFAULT_SERVER_URL,
+          ),
+          "process.env.OCTOP_GIT_COMMIT": JSON.stringify(
+            gitStamp(["rev-parse", "HEAD"], "GITHUB_SHA"),
+          ),
+          "process.env.OCTOP_GIT_DATE": JSON.stringify(
+            gitStamp(["log", "-1", "--format=%cI"], "OCTOP_GIT_DATE"),
+          ),
+        },
+        build: {
+          ...base.main?.build,
+          outDir: path.resolve(desktopSrcDir, "out/main"),
+          rollupOptions: {
+            ...base.main?.build?.rollupOptions,
+            input: {
+              index: path.resolve(currentDir, "overrides/remote-client-main.ts"),
+            },
+          },
+        },
+      },
+      preload: {
+        ...base.preload,
+        build: {
+          ...base.preload?.build,
+          outDir: path.resolve(desktopSrcDir, "out/preload"),
+          rollupOptions: {
+            ...base.preload?.build?.rollupOptions,
+            input: {
+              connect: path.resolve(
+                currentDir,
+                "overrides/remote-connect-preload.ts",
+              ),
+            },
+          },
+        },
+      },
+      renderer: {
+        ...base.renderer,
+        root: path.resolve(currentDir, "renderer"),
+        build: {
+          ...base.renderer?.build,
+          outDir: path.resolve(desktopSrcDir, "out/renderer"),
+          rollupOptions: {
+            ...base.renderer?.build?.rollupOptions,
+            input: {
+              "server-connect": path.resolve(
+                currentDir,
+                "renderer/server-connect.html",
+              ),
+            },
+          },
+        },
+        server: {
+          ...base.renderer?.server,
+          fs: {
+            ...base.renderer?.server?.fs,
+            allow: [
+              ...(base.renderer?.server?.fs?.allow ?? []),
+              repoRoot,
+            ],
+          },
+        },
+      },
+    };
+  }
+
   return {
     ...base,
     main: {

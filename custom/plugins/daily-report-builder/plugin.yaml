@@ -1,0 +1,8 @@
+id: daily-report-builder
+version: "1.0.3"
+name: "劳资日报生成"
+description: "生成项目劳资日报 docx，GB/T 9704 公文版式，自建 OOXML 骨架不依赖模板，含六项制度状态与当日考勤。"
+icon: "📋"
+kind: skill
+entry: main.py
+group: tools

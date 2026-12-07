@@ -25,7 +25,7 @@ function Invoke-Git {
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        $out = & git -c core.quotepath=false @GitArgs 2>&1
+        $out = & git -c core.quotepath=false -c core.safecrlf=false @GitArgs 2>&1
         $code = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $prevEap
@@ -37,7 +37,7 @@ function Invoke-Git {
         return
     }
     foreach ($line in @($out)) {
-        if ($null -ne $line) {
+        if ($null -ne $line -and -not ($line -is [System.Management.Automation.ErrorRecord])) {
             $s = $line.ToString().Trim()
             if ($s -ne "") {
                 $s

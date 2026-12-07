@@ -1,0 +1,561 @@
+.workbuddyComposerRoot {
+  flex-shrink: 0;
+  padding: 8px var(--chat-column-pad-x, 32px) 16px;
+  background: var(--fn-bg-elevated, #fff);
+
+  @media (max-width: 767px) {
+    padding: 6px 12px 10px;
+  }
+}
+
+.workbuddyContainer {
+  position: relative;
+  max-width: var(--chat-column-max, 920px);
+  min-width: 280px;
+  margin: 0 auto;
+}
+
+/* Top capability pills + peeking mascot (matches WorkBuddy Screenshot 1) */
+.quickHeaderRow {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.quickPillsList {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.quickPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--fn-border-primary, #e5e7eb);
+  background: var(--fn-bg-primary, #ffffff);
+  color: var(--fn-text-primary, #1f2937);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.12s ease;
+
+  &:hover {
+    border-color: rgba(22, 119, 255, 0.42);
+    background: rgba(22, 119, 255, 0.04);
+    color: #1677ff;
+  }
+}
+
+.quickPillActive {
+  border-color: rgba(22, 119, 255, 0.48);
+  background: rgba(22, 119, 255, 0.08);
+  color: #1677ff;
+  font-weight: 550;
+}
+
+.quickPillTeam {
+  border-color: rgba(22, 119, 255, 0.28);
+  color: #1677ff;
+  background: rgba(22, 119, 255, 0.04);
+
+  &:hover {
+    background: rgba(22, 119, 255, 0.1);
+    border-color: rgba(22, 119, 255, 0.5);
+  }
+}
+
+.peekingMascot {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  flex-shrink: 0;
+  margin-bottom: -14px;
+  margin-right: 12px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+
+  @media (max-width: 640px) {
+    display: none;
+  }
+}
+
+/* Unified WorkBuddy gray outer tray + crisp white inner composer card */
+.trayShell {
+  background: #f4f5f7;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 22px;
+  padding: 0 0 5px;
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+:global(.dark) .trayShell {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.whiteCardHost {
+  position: relative;
+
+  /* Neutralize upstream outer padding/disclaimer so UpstreamChatInput sits seamlessly inside trayShell */
+  :global(#octop-chat-file-drop) {
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  :global(#octop-chat-file-drop > div) {
+    max-width: none !important;
+    border-radius: 20px !important;
+    background: var(--fn-bg-primary, #ffffff) !important;
+    border: 1px solid rgba(15, 23, 42, 0.09) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    padding: 12px 12px 8px 16px !important;
+  }
+
+  :global(#octop-chat-file-drop > p) {
+    display: none !important;
+  }
+
+  /* Clean WorkBuddy bottom toolbar inside the white card: remove inner top divider & extra clutter */
+  :global(#octop-chat-file-drop [class*="actionsRow"]) {
+    border-top: none !important;
+    padding-top: 8px !important;
+    margin-top: 2px !important;
+  }
+
+  /* Hide duplicate New Chat button inside composer (sidebar already has prominent + 新建对话) */
+  :global(#octop-chat-file-drop [class*="newChatBtn"]) {
+    display: none !important;
+  }
+}
+
+:global(.dark) .whiteCardHost :global(#octop-chat-file-drop > div) {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Inline WorkBuddy Model Selector pill anchored on the right of the composer toolbar */
+.modelBarAnchor {
+  display: inline-flex;
+  align-items: center;
+}
+
+.modelPillBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--fn-text-primary, #1f2937);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  max-width: 190px;
+  transition: background 0.14s ease;
+
+  &:hover {
+    background: var(--fn-bg-hover, #f3f4f6);
+  }
+}
+
+.modelPillBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: #111827;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+:global(.dark) .modelPillBadge {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+.modelPillText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modelMenuWrap {
+  width: 248px;
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.modelMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fn-text-primary, #1f2937);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--fn-bg-hover, #f4f5f7);
+  }
+}
+
+.modelMenuItemActive {
+  background: var(--fn-bg-hover, #f3f4f6);
+  font-weight: 600;
+}
+
+.trayRightSlot {
+  display: inline-flex;
+  align-items: center;
+  padding-right: 6px;
+}
+
+/* Selected capability pills inside the composer (team, expert, skill, MCP, knowledge) */
+.selectedChipBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 8px;
+  flex-shrink: 0;
+}
+
+.selectedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  max-width: 248px;
+  height: 28px;
+  padding: 0 6px 0 5px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 1;
+  user-select: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.selectedChipStatic {
+  padding-right: 10px;
+}
+
+.selectedChipIcon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.selectedChipIconImg {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.selectedChipKind {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.72;
+  letter-spacing: 0.01em;
+}
+
+.selectedChipSep {
+  flex-shrink: 0;
+  width: 1px;
+  height: 10px;
+  background: currentColor;
+  opacity: 0.22;
+}
+
+.selectedChipLabel {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+.selectedChipRemove {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.6;
+  transition:
+    opacity 0.14s ease,
+    background 0.14s ease;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+  }
+}
+
+/* Expert Team (专家团) — ZERON Sapphire Blue */
+.selectedChipTeam {
+  border-color: rgba(22, 119, 255, 0.28);
+  background: rgba(22, 119, 255, 0.09);
+  color: #1677ff;
+
+  &:hover {
+    border-color: rgba(22, 119, 255, 0.44);
+    background: rgba(22, 119, 255, 0.14);
+  }
+
+  .selectedChipIcon {
+    background: rgba(22, 119, 255, 0.14);
+    color: #1677ff;
+  }
+
+  .selectedChipRemove:hover {
+    background: rgba(22, 119, 255, 0.16);
+  }
+}
+
+/* Standalone Expert (专家) — Warm Amber */
+.selectedChipExpert {
+  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
+
+  &:hover {
+    border-color: rgba(245, 158, 11, 0.46);
+    background: rgba(245, 158, 11, 0.15);
+  }
+
+  .selectedChipRemove:hover {
+    background: rgba(245, 158, 11, 0.18);
+  }
+}
+
+/* Skill (技能) — Rich Violet */
+.selectedChipSkill {
+  border-color: rgba(124, 58, 237, 0.26);
+  background: rgba(124, 58, 237, 0.09);
+  color: #6d28d9;
+
+  &:hover {
+    border-color: rgba(124, 58, 237, 0.42);
+    background: rgba(124, 58, 237, 0.14);
+  }
+
+  .selectedChipIcon {
+    background: rgba(124, 58, 237, 0.14);
+    color: #6d28d9;
+    font-weight: 600;
+  }
+
+  .selectedChipRemove:hover {
+    background: rgba(124, 58, 237, 0.16);
+  }
+}
+
+/* MCP Connector (连接器) — Crisp Sky-Blue */
+.selectedChipConnector {
+  border-color: rgba(2, 132, 199, 0.26);
+  background: rgba(14, 165, 233, 0.09);
+  color: #0369a1;
+
+  &:hover {
+    border-color: rgba(2, 132, 199, 0.42);
+    background: rgba(14, 165, 233, 0.14);
+  }
+
+  .selectedChipIcon {
+    background: rgba(14, 165, 233, 0.12);
+    border-radius: 5px;
+  }
+
+  .selectedChipRemove:hover {
+    background: rgba(14, 165, 233, 0.16);
+  }
+}
+
+/* Knowledge Base (知识库) — Fresh Emerald */
+.selectedChipKnowledge {
+  border-color: rgba(16, 185, 129, 0.26);
+  background: rgba(16, 185, 129, 0.09);
+  color: #047857;
+
+  &:hover {
+    border-color: rgba(16, 185, 129, 0.42);
+    background: rgba(16, 185, 129, 0.14);
+  }
+
+  .selectedChipIcon {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+  }
+
+  .selectedChipRemove:hover {
+    background: rgba(16, 185, 129, 0.16);
+  }
+}
+
+/* Subagent (子智能体) — Teal */
+.selectedChipSubagent {
+  border-color: rgba(13, 148, 136, 0.26);
+  background: rgba(13, 148, 136, 0.09);
+  color: #0f766e;
+
+  &:hover {
+    border-color: rgba(13, 148, 136, 0.42);
+    background: rgba(13, 148, 136, 0.14);
+  }
+
+  .selectedChipIcon {
+    background: rgba(13, 148, 136, 0.14);
+    color: #0f766e;
+  }
+
+  .selectedChipRemove:hover {
+    background: rgba(13, 148, 136, 0.16);
+  }
+}
+
+/* Model (fallback when tray model pill is not shown) */
+.selectedChipModel {
+  border-color: color-mix(in srgb, var(--fn-color-brand) 28%, transparent);
+  background: color-mix(in srgb, var(--fn-color-brand) 9%, transparent);
+  color: var(--fn-color-brand);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--fn-color-brand) 42%, transparent);
+    background: color-mix(in srgb, var(--fn-color-brand) 14%, transparent);
+  }
+
+  .selectedChipIcon {
+    background: color-mix(in srgb, var(--fn-color-brand) 14%, transparent);
+    color: var(--fn-color-brand);
+  }
+
+  .selectedChipRemove:hover {
+    background: color-mix(in srgb, var(--fn-color-brand) 16%, transparent);
+  }
+}
+
+:global(html[data-theme="dark"]),
+:global(.dark) {
+  .selectedChipTeam {
+    border-color: rgba(96, 165, 250, 0.34);
+    background: rgba(22, 119, 255, 0.18);
+    color: #93c5fd;
+
+    .selectedChipIcon {
+      background: rgba(22, 119, 255, 0.24);
+      color: #93c5fd;
+    }
+  }
+
+  .selectedChipExpert {
+    border-color: rgba(251, 191, 36, 0.34);
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+  }
+
+  .selectedChipSkill {
+    border-color: rgba(167, 139, 250, 0.34);
+    background: rgba(139, 92, 246, 0.18);
+    color: #c4b5fd;
+
+    .selectedChipIcon {
+      background: rgba(139, 92, 246, 0.24);
+      color: #c4b5fd;
+    }
+  }
+
+  .selectedChipConnector {
+    border-color: rgba(56, 189, 248, 0.34);
+    background: rgba(14, 165, 233, 0.16);
+    color: #7dd3fc;
+
+    .selectedChipIcon {
+      background: rgba(14, 165, 233, 0.22);
+    }
+  }
+
+  .selectedChipKnowledge {
+    border-color: rgba(52, 211, 153, 0.34);
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+
+    .selectedChipIcon {
+      background: rgba(16, 185, 129, 0.24);
+      color: #6ee7b7;
+    }
+  }
+
+  .selectedChipSubagent {
+    border-color: rgba(45, 212, 191, 0.34);
+    background: rgba(20, 184, 166, 0.16);
+    color: #5eead4;
+
+    .selectedChipIcon {
+      background: rgba(20, 184, 166, 0.24);
+      color: #5eead4;
+    }
+  }
+}

@@ -41,11 +41,14 @@ custom/
 **PowerShell（Windows 推荐）：**
 
 ```powershell
-# 1. 同步上游 Python 依赖（--inexact 保留扩展包）并安装 ZERON 薪莫愁后端扩展
-uv sync --inexact
-uv pip install -e ./custom/backend
+# 1. 同步上游 Python 依赖（--inexact + local-embedding 内置本地向量能力）并安装 ZERON 薪莫愁后端扩展
+uv sync --inexact --extra local-embedding
+uv pip install --no-deps -e ./custom/backend
 
-# 2. 安装前端依赖（遵循 dashboard/.npmrc 官方源，切勿用路径镜像污染 package-lock.json）
+# 2. 预置内置中文向量模型（BAAI/bge-small-zh-v1.5），启动后知识库开箱即用
+uv run --no-sync python -m zeron_xmc.knowledge_bootstrap --ensure-local
+
+# 3. 安装前端依赖（遵循 dashboard/.npmrc 官方源，切勿用路径镜像污染 package-lock.json）
 Push-Location dashboard
 npm ci
 Pop-Location
@@ -87,7 +90,20 @@ make -f custom/Makefile.custom install-custom
    - 在 `custom/backend/src/zeron_xmc/db/migrations/` 下成对新增 `00N_xxx.sql`（SQLite）和 `00N_xxx.pg.sql`（PostgreSQL），表名使用 `ext_zeron_xmc_*` 前缀，外键引用 `users(id)` 或资源字符串 ID（如 `agent_id`、`thread_id`），由独立版本表 `_ext_zeron_xmc_schema_version` 管理。
    - 避免在 SQL 迁移中使用 PostgreSQL `DO $$ ... END $$;` 或 SQLite Trigger，以兼容上游 `_split_sql_statements` 解析器。
 3. **新增 Agent 工具 / 技能 / 拦截钩子 / IM 渠道**：优先编写 Harness 插件放在 `custom/plugins/<plugin-id>/`，通过 `octop plugin install ./custom/plugins/<plugin-id>` 安装，参考 `custom/plugins/zeron-starter-plugin/`。
-4. **配置项与环境变量**：支持在 `~/.octop/config.json` 的 `"zeron_xmc"` 节点或通过 `ZERON_XMC_*` 环境变量覆盖（如 `ZERON_XMC_DISABLE_SELF_UPDATE=true`、`ZERON_XMC_BRAND_NAME`、`ZERON_XMC_PRIMARY_COLOR`、`ZERON_XMC_EXTRA_CORS_ORIGINS`）。
+4. **配置项与环境变量**：支持在 `~/.octop/config.json` 的 `"zeron_xmc"` 节点或通过 `ZERON_XMC_*` 环境变量覆盖：
+   - 品牌与更新：`ZERON_XMC_BRAND_NAME`、`ZERON_XMC_PRIMARY_COLOR`、`ZERON_XMC_DISABLE_SELF_UPDATE=true`、`ZERON_XMC_EXTRA_CORS_ORIGINS`。
+   - **企业交付管控（默认全部开启）**：
+     - `ZERON_XMC_DISABLE_SETUP_WIZARD=true`：完全移除 `/setup` 初始化向导并禁用数据库/模型初始化接口，启动时自动静默绑定预设数据库。
+     - `ZERON_XMC_BOOTSTRAP_ADMIN_USERNAME` / `ZERON_XMC_BOOTSTRAP_ADMIN_PASSWORD`：由运维预置初始管理员账号（亦可执行 `uv run --no-sync python -m zeron_xmc.bootstrap --password <强密码>`），打开系统直接进入 `/login`。
+     - `ZERON_XMC_STRICT_MODEL_ACCESS=true`：模型能力默认拒绝，禁止普通用户查看 `/api/providers` 供应商信息；仅可使用管理员在「管理 → 模型授权」（`/admin/model-grants`）中按**单个用户**或**用户分组**动态分配的模型。
+     - `ZERON_XMC_MINIMAL_USER_PERMISSIONS=true`：首次建库时将默认普通用户角色模板收敛为极简业务能力（**对话 / 专家 / 知识库 / 连接器**），其余能力由管理员按需授权。
+     - `ZERON_XMC_AUTO_ENABLE_KNOWLEDGE=true` & `ZERON_XMC_KNOWLEDGE_EMBEDDING_MODEL=BAAI/bge-small-zh-v1.5`：本地向量依赖与默认中文 ONNX 向量模型直接预置进镜像与开发环境（AGPL-free），首次启动自动完成权重落地、`pgvector` 扩展启用与知识库开启，用户无需手动安装或下载即可直接使用（管理员后续仍可在后台切换模型或关闭）。
+5. **桌面客户端（C/S 企业客户端模式）**：
+   - `custom/scripts/build-desktop-win.ps1` 默认构建轻量企业客户端（不打包本地 Python/SQLite，不弹出初始化向导），启动直连中心服务端 `/login`；支持打包期预置中心地址：
+     ```powershell
+     .\custom\scripts\build-desktop-win.ps1 -ServerUrl "https://ai.your-company.com"
+     ```
+   - 如确需开发调试本地单机 sidecar，可显式传入 `-LocalSidecar`。
 
 ### 3.2 新增前端页面、侧栏导航与样式/图标定制
 

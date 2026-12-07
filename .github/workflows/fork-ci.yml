@@ -153,11 +153,11 @@ jobs:
           enable-cache: true
           python-version: "3.12"
 
-      - name: Install Octop + zeron-xmc-ext (inexact sync)
+      - name: Install Octop + zeron-xmc-ext (inexact sync + local-embedding)
         run: |
           set -euo pipefail
-          uv sync --inexact
-          uv pip install -e ./custom/backend
+          uv sync --inexact --extra local-embedding
+          uv pip install --no-deps -e ./custom/backend
 
       - name: Lint custom backend & plugins
         run: uv run --no-sync ruff check custom/backend custom/plugins

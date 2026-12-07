@@ -15,9 +15,11 @@
 #     --cert=tls.crt --key=tls.key
 #
 # Note:
-#   `ZERON_XMC_DISABLE_SELF_UPDATE=true` and ZERON 薪莫愁 defaults are baked
-#   directly into `custom/deploy/Dockerfile.custom`, so upstream Helm chart
-#   templates require ZERO modifications.
+#   `ZERON_XMC_DISABLE_SELF_UPDATE=true`, `ZERON_XMC_DISABLE_SETUP_WIZARD=true`,
+#   `ZERON_XMC_STRICT_MODEL_ACCESS=true`, and `ZERON_XMC_MINIMAL_USER_PERMISSIONS=true`
+#   are baked directly into `custom/deploy/Dockerfile.custom`, so upstream Helm chart
+#   templates require ZERO modifications. The database & initial admin are provisioned
+#   via the `secrets.database` / `secrets.admin` Kubernetes Secrets below.
 # =============================================================================
 
 replicaCount: 2

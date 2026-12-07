@@ -11,7 +11,9 @@
 #
 # Windows PowerShell equivalents (when GNU make / bash is not used):
 #   install-custom:
-#     uv sync --inexact; uv pip install -e ./custom/backend; Push-Location dashboard; npm ci; Pop-Location
+#     uv sync --inexact --extra local-embedding; uv pip install --no-deps -e ./custom/backend; uv run --no-sync python -m zeron_xmc.knowledge_bootstrap --ensure-local; Push-Location dashboard; npm ci; Pop-Location
+#   prepare-knowledge:
+#     uv run --no-sync python -m zeron_xmc.knowledge_bootstrap --ensure-local
 #   dev-backend-custom:
 #     uv run --no-sync octop run
 #   dev-frontend-custom:
@@ -39,7 +41,8 @@ help:
 	@echo "Usage: make -f custom/Makefile.custom <target>"
 	@echo ""
 	@echo "Setup:"
-	@echo "  install-custom         uv sync --inexact + editable custom/backend + dashboard npm ci"
+	@echo "  install-custom         uv sync --inexact --extra local-embedding + custom/backend + ONNX model + npm ci"
+	@echo "  prepare-knowledge      Pre-download & verify default ONNX embedding model locally"
 	@echo ""
 	@echo "Development:"
 	@echo "  dev-backend-custom     Run backend with zeron-xmc-ext loaded (uv run --no-sync octop run)"
@@ -55,12 +58,19 @@ help:
 
 .PHONY: install-custom
 install-custom:
-	@echo "[install-custom] Syncing upstream uv.lock (inexact) and installing custom/backend..."
-	uv sync --inexact
-	uv pip install -e ./custom/backend
+	@echo "[install-custom] Syncing upstream uv.lock (inexact + local-embedding) and installing custom/backend..."
+	uv sync --inexact --extra local-embedding
+	uv pip install --no-deps -e ./custom/backend
+	@echo "[install-custom] Pre-caching default ONNX embedding model for built-in Knowledge Bases..."
+	uv run --no-sync python -m zeron_xmc.knowledge_bootstrap --ensure-local
 	@echo "[install-custom] Installing dashboard npm dependencies..."
 	cd $(DASHBOARD_DIR) && npm ci
 	@echo "[install-custom] Done."
+
+.PHONY: prepare-knowledge
+prepare-knowledge:
+	@echo "[prepare-knowledge] Pre-downloading & verifying default local ONNX embedding model..."
+	uv run --no-sync python -m zeron_xmc.knowledge_bootstrap --ensure-local
 
 .PHONY: dev-backend-custom
 dev-backend-custom:

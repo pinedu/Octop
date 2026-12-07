@@ -1,0 +1,147 @@
+.stripWrap {
+  max-width: 820px;
+  width: calc(100% - 32px);
+  margin: 4px auto 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--fn-border-primary);
+  background: var(--fn-bg-hover);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.stripLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.stripLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fn-text-secondary);
+  white-space: nowrap;
+}
+
+.pillsRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.agentPill {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--fn-border-primary);
+  background: var(--fn-bg-page);
+  color: var(--fn-text-primary);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: var(--zeron-sapphire, #1677ff);
+    background: rgba(22, 119, 255, 0.06);
+  }
+}
+
+.agentPillLive {
+  border-color: rgba(22, 119, 255, 0.42);
+  background: rgba(22, 119, 255, 0.08);
+}
+
+.pillAvatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.pillDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pillDotDone {
+  background: #22c55e;
+}
+
+.pillDotError {
+  background: #ef4444;
+}
+
+.pillSpinner {
+  color: var(--zeron-sapphire, #1677ff);
+  animation: zeronSubSpin 1s linear infinite;
+  flex-shrink: 0;
+}
+
+.pillMeta {
+  font-size: 11px;
+  color: var(--fn-text-tertiary);
+}
+
+.inspectBtn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(22, 119, 255, 0.3);
+  background: rgba(22, 119, 255, 0.08);
+  color: var(--zeron-sapphire, #4096ff);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  &:hover {
+    background: rgba(22, 119, 255, 0.15);
+  }
+}
+
+.drawerToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--fn-border-primary);
+}
+
+.drawerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@keyframes zeronSubSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

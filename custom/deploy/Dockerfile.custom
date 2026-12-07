@@ -128,7 +128,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
        esac \
     && apt-get update && apt-get install -y --no-install-recommends build-essential \
     && if [ "$OCTOP_IMAGE_VARIANT" = "lite" ]; then \
-         uv sync --frozen --no-install-project --no-dev --extra browser; \
+         uv sync --frozen --no-install-project --no-dev \
+           --extra browser --extra local-embedding; \
        else \
          uv sync --frozen --no-install-project --no-dev \
            --extra browser --extra desktop --extra local-embedding; \
@@ -137,20 +138,22 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     && rm -rf /var/lib/apt/lists/*
 
 ENV PATH="/app/.venv/bin:$PATH" \
-    PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright
+    PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright \
+    ZERON_XMC_DISABLE_SELF_UPDATE=true \
+    ZERON_XMC_DISABLE_SETUP_WIZARD=true \
+    ZERON_XMC_STRICT_MODEL_ACCESS=true \
+    ZERON_XMC_MINIMAL_USER_PERMISSIONS=true
 
+# 1. Copy immutable upstream sources & desktop baker BEFORE custom overlays so
+#    heavy OS layers (fonts-noto-cjk, Xvnc, Chromium via bake-desktop.sh) stay
+#    100% cached across custom/ backend and dashboard iterations.
 COPY src/ ./src/
-COPY --from=frontend-builder /build/src/octop/dashboard/ ./src/octop/dashboard/
-
 COPY .env.example ./
-COPY custom/VERSION ./custom/VERSION
-COPY custom/THIRD_PARTY_NOTICES.md ./THIRD_PARTY_NOTICES.md
-COPY custom/backend/ ./custom/backend/
 COPY deploy/docker/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 COPY deploy/docker/bake-desktop.sh /usr/local/bin/bake-desktop.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh /usr/local/bin/bake-desktop.sh
 
-# Install Octop project (without AGPL knowledge-ocr) + ZERON 薪莫愁 backend extension
+# Install upstream Octop project (editable -> /app/src/octop, AGPL-free)
 ARG OCTOP_IMAGE_VARIANT=full
 RUN --mount=type=cache,target=/root/.cache/uv \
     if [ -n "$PIP_INDEX_URL" ]; then \
@@ -158,15 +161,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
         if [ -n "$PIP_TRUSTED_HOST" ]; then export UV_INSECURE_HOST="$PIP_TRUSTED_HOST"; fi; \
     fi \
     && if [ "$OCTOP_IMAGE_VARIANT" = "lite" ]; then \
-         uv sync --frozen --no-dev --extra browser; \
+         uv sync --frozen --no-dev --extra browser --extra local-embedding \
+         && .venv/bin/python -c "import fastembed, huggingface_hub, onnxruntime"; \
        else \
          uv sync --frozen --no-dev \
            --extra browser --extra desktop --extra local-embedding \
          && .venv/bin/python -c "import fastembed, huggingface_hub, mss, onnxruntime; import importlib.util; assert importlib.util.find_spec('pynput') is not None" \
          && apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk; \
        fi \
-    && uv pip install --python /app/.venv/bin/python ./custom/backend \
-    && .venv/bin/python -c "import importlib.metadata as md, importlib.util, octop, zeron_xmc; eps = [ep.name for ep in md.entry_points(group='octop.extensions')]; assert 'zeron_xmc' in eps, f'missing zeron_xmc entry point: {eps}'; assert importlib.util.find_spec('fitz') is None and importlib.util.find_spec('pymupdf') is None, 'AGPL pymupdf/fitz must NOT be installed'" \
     && .venv/bin/python -c "import cubesandbox; from octop_harness.backends.cube_sandbox import CubeSandbox" \
     && if dpkg -s build-essential >/dev/null 2>&1; then \
          apt-get purge -y --auto-remove build-essential; \
@@ -181,6 +183,79 @@ RUN if [ "$OCTOP_IMAGE_VARIANT" = "lite" ]; then \
         > /etc/octop/bundled-components.json; \
     else \
       bash /usr/local/bin/bake-desktop.sh; \
+    fi
+
+# 2. Layer ZERON 薪莫愁 custom dashboard + backend extension + built-in plugins/experts + ONNX weights
+COPY --from=frontend-builder /build/src/octop/dashboard/ ./src/octop/dashboard/
+COPY custom/VERSION ./custom/VERSION
+COPY custom/THIRD_PARTY_NOTICES.md ./THIRD_PARTY_NOTICES.md
+COPY custom/backend/ ./custom/backend/
+COPY custom/plugins/ /opt/zeron-xmc/bundled-plugins/
+COPY custom/experts/ /opt/zeron-xmc/bundled-experts/
+
+ARG PIP_INDEX_URL=
+ARG PIP_TRUSTED_HOST=
+ARG NPM_REGISTRY=
+ENV ZERON_XMC_BUNDLED_PLUGINS_DIR=/opt/zeron-xmc/bundled-plugins \
+    ZERON_XMC_BUNDLED_EXPERTS_DIR=/opt/zeron-xmc/bundled-experts/library \
+    XMC_LIVESITE_DIR=/opt/zeron-xmc/livesite-runtime \
+    QXB_BROWSER_EXECUTABLE=/usr/bin/chromium \
+    MPLBACKEND=Agg \
+    MPLCONFIGDIR=/tmp/matplotlib
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    set -eu; \
+    if [ -n "$PIP_INDEX_URL" ]; then \
+        export UV_INDEX_URL="$PIP_INDEX_URL"; \
+        if [ -n "$PIP_TRUSTED_HOST" ]; then export UV_INSECURE_HOST="$PIP_TRUSTED_HOST"; fi; \
+    fi; \
+    uv pip install --python /app/.venv/bin/python --no-deps ./custom/backend; \
+    uv pip install --python /app/.venv/bin/python \
+        "matplotlib>=3.9,<4" \
+        "opencv-python-headless>=4.10,<6"; \
+    .venv/bin/python -c "\
+import importlib.metadata as md, importlib.util, pathlib, octop, zeron_xmc; \
+import docx, openpyxl, matplotlib, numpy, PIL, cv2; \
+eps = [ep.name for ep in md.entry_points(group='octop.extensions')]; \
+assert 'zeron_xmc' in eps, f'missing zeron_xmc entry point: {eps}'; \
+assert importlib.util.find_spec('fitz') is None and importlib.util.find_spec('pymupdf') is None, 'AGPL pymupdf/fitz must NOT be installed'; \
+idx = pathlib.Path(octop.__file__).resolve().parent / 'dashboard' / 'index.html'; \
+assert idx.is_file() and 'ZERON 薪莫愁' in idx.read_text(encoding='utf-8'), f'custom dashboard missing at {idx}'; \
+missing_plugins = [pid for pid in ('daily-report-builder', 'face-circle', 'month-report-builder', 'wage-pay-judge', 'weekly-report-builder') if not (pathlib.Path('/opt/zeron-xmc/bundled-plugins') / pid / 'plugin.yaml').is_file()]; \
+assert not missing_plugins, f'missing bundled plugins: {missing_plugins}'; \
+assert (pathlib.Path('/opt/zeron-xmc/bundled-plugins/face-circle/skills/face-circle/assets/yunet.onnx')).is_file(), 'missing yunet.onnx'; \
+missing_experts = [eid for eid in ('xinmouchou-team-lead', 'tong-bida', 'cheng-mingbiao', 'shi-daka', 'qian-faquan') if not (pathlib.Path('/opt/zeron-xmc/bundled-experts/library') / eid / 'manifest.json').is_file()]; \
+assert not missing_experts, f'missing bundled experts: {missing_experts}'; \
+print('Verified ZERON 薪莫愁 extension, built-in plugins, expert team, and non-AGPL runtime deps.')"
+
+# Pre-bake livesite-bridge Node/TypeScript runtime so Xinmouchou Expert Team runs offline with zero npm install latency.
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    set -eu; \
+    mkdir -p /opt/zeron-xmc/livesite-runtime; \
+    cp -a /opt/zeron-xmc/bundled-experts/skills/livesite-bridge/runtime/. /opt/zeron-xmc/livesite-runtime/; \
+    cd /opt/zeron-xmc/livesite-runtime; \
+    if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi; \
+    npm ci --no-audit; \
+    test -x /opt/zeron-xmc/livesite-runtime/node_modules/.bin/tsx
+
+# Pre-bake default local ONNX embedding model directly into the image so Knowledge
+# Bases are ready out of the box with ZERO runtime install/download steps (even offline).
+ARG ZERON_PRELOAD_EMBEDDING_MODEL=BAAI/bge-small-zh-v1.5
+ENV ZERON_XMC_AUTO_ENABLE_KNOWLEDGE=true \
+    ZERON_XMC_KNOWLEDGE_EMBEDDING_MODEL="${ZERON_PRELOAD_EMBEDDING_MODEL}" \
+    ZERON_XMC_BUNDLED_EMBEDDING_DIR=/opt/zeron-xmc/bundled-embedding-models
+RUN --mount=type=cache,target=/root/.cache/zeron-embedding-models \
+    set -eu; \
+    if [ -n "$ZERON_PRELOAD_EMBEDDING_MODEL" ]; then \
+      mkdir -p /opt/zeron-xmc/bundled-embedding-models \
+      && .venv/bin/python -m zeron_xmc.knowledge_bootstrap \
+           --download-to /root/.cache/zeron-embedding-models \
+           --model "$ZERON_PRELOAD_EMBEDDING_MODEL" \
+           --verify \
+      && cp -a /root/.cache/zeron-embedding-models/. /opt/zeron-xmc/bundled-embedding-models/ \
+      && .venv/bin/python -m zeron_xmc.knowledge_bootstrap \
+           --verify-only /opt/zeron-xmc/bundled-embedding-models \
+           --model "$ZERON_PRELOAD_EMBEDDING_MODEL"; \
     fi
 
 RUN mkdir -p /data/.octop

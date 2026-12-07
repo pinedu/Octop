@@ -1,0 +1,8 @@
+id: face-circle
+version: "1.1.1"
+name: "集体照人脸检测"
+description: "纯本地检测照片中的人脸并画框编号，输出标注 PNG 与逐脸坐标，适合合照人数盘点、拍摄质量初筛和打码前选人。仅做位置标注，不做打码、匿名化或身份比对；检测结果为「可见人脸数」，可能漏检或误检，不等于现场真实人数。"
+icon: "🙂"
+kind: skill
+entry: main.py
+group: tools

@@ -1,0 +1,8 @@
+id: weekly-report-builder
+version: "1.0.0"
+name: "劳资周报生成"
+description: "生成项目劳资周报 docx（GB/T 9704 公文版式）+《工种人数清单》Excel 附件，周一统计上一个完整自然周，按工种行情区间中价 x 去重考勤天数预估上周与本月累计人工费。"
+icon: "📅"
+kind: skill
+entry: main.py
+group: tools

@@ -8,6 +8,22 @@
   "setupWizard": {
     "subtitle": "欢迎使用 ZERON 薪莫愁"
   },
+  "managedSetup": {
+    "title": "{{brand}} · 等待运维初始化",
+    "description": "当前平台以正式业务模式交付，已关闭终端数据库配置与模型初始化向导。数据库与初始管理员由运维通过部署配置统一预置，模型由管理员登录后在后台动态分配。",
+    "opsGuideTitle": "运维初始化方式（设置以下环境变量后重启服务）",
+    "opsGuideHint": "密码需至少 8 位且同时包含字母与数字；也可执行 `python -m zeron_xmc.bootstrap --password <强密码>` 完成初始化。",
+    "goToLogin": "前往登录页",
+    "loginPendingTitle": "平台尚未完成初始管理员预置",
+    "loginPendingDesc": "请联系运维人员配置环境变量 ZERON_XMC_BOOTSTRAP_ADMIN_PASSWORD（或执行 python -m zeron_xmc.bootstrap）初始化管理员账号后刷新登录。"
+  },
+  "modelConfig": {
+    "promptTitle": "暂未分配可用模型",
+    "promptMessage": "请先到「管理 → 模型」添加模型供应商并启用至少一个模型，随后在「管理 → 模型授权」中按需分配给用户。",
+    "promptMessageNoPermission": "当前账号尚未分配可用模型，请联系平台管理员在后台为您开通模型使用权限后再开始对话。",
+    "chatDisabledTitle": "暂不可发起对话",
+    "chatDisabledMessage": "当前账号暂无可用模型权限，请联系管理员为您分配模型后使用。"
+  },
   "onboarding": {
     "intro": {
       "title": "欢迎使用 ZERON 薪莫愁"
@@ -18,11 +34,17 @@
   },
   "chatWelcome": {
     "greeting": "你好，欢迎来到 ZERON 薪莫愁",
-    "description": "智能协同、知识沉淀与业务自动化，一站式高效完成",
-    "inputPlaceholder": "向 ZERON 薪莫愁智能助手提问，或输入任务需求…"
+    "description": "智能协同、项目分组对话、知识沉淀与自动化任务，一站式高效完成",
+    "inputPlaceholder": "今天帮你做些什么？ @ 添加上下文，/调用技能与指令"
   },
   "errors": {
     "offlineTitle": "无法连接 ZERON 薪莫愁 服务"
+  },
+  "apiErrors": {
+    "DESKTOP_WORKSPACE_OFFLINE": "当前项目绑定的本机文件夹未连接，请打开本机 ZERON 薪莫愁桌面端，或切换为云端执行模式。",
+    "PROJECT_NOT_FOUND": "未找到对应的项目空间，可能已被删除或无权访问。",
+    "WORKSPACE_FS_ERROR": "本机工作区文件操作失败，请检查目录授权或文件路径。",
+    "TEAM_MEMBER_NOT_STANDALONE": "专家团内置协同成员仅随对应专家团整体运行，不能单独作为独立专家或跨团混用；请选用「专家」列表中的独立专家组建新专家团。"
   },
   "pwa": {
     "installAsAppDesc": "将 ZERON 薪莫愁 安装为桌面应用，随时一键打开。",
@@ -30,7 +52,19 @@
   },
   "skills": {
     "octop-assistant": "ZERON 薪莫愁 助手",
-    "octop_assistant": "ZERON 薪莫愁 助手"
+    "octop_assistant": "ZERON 薪莫愁 助手",
+    "daily-report-builder": "劳资日报生成",
+    "daily_report_builder": "劳资日报生成",
+    "weekly-report-builder": "劳资周报生成",
+    "weekly_report_builder": "劳资周报生成",
+    "month-report-builder": "劳资月报生成",
+    "month_report_builder": "劳资月报生成",
+    "wage-pay-judge": "工资超欠付判定",
+    "wage_pay_judge": "工资超欠付判定",
+    "face-circle": "合照人脸圈注",
+    "face_circle": "合照人脸圈注",
+    "livesite-bridge": "实时通道桥接",
+    "livesite_bridge": "实时通道桥接"
   },
   "memory": {
     "conversationRole": {
@@ -38,7 +72,8 @@
     }
   },
   "connectors": {
-    "weknoraNotFound": "未在 ZERON 薪莫愁 主机的 127.0.0.1:8080 检测到 WeKnora"
+    "weknoraNotFound": "未在 ZERON 薪莫愁 主机的 127.0.0.1:8080 检测到 WeKnora",
+    "noCredentials": "首次使用 · 点击输入令牌"
   },
   "advancedSettings": {
     "update": {
@@ -46,7 +81,119 @@
     }
   },
   "nav": {
-    "zeronOverview": "平台概览"
+    "zeronOverview": "平台概览",
+    "modelGrants": "模型授权",
+    "capabilitiesHub": "能力中心"
+  },
+  "capabilitiesHub": {
+    "title": "能力中心",
+    "subtitle": "统一管理数字专家、业务技能（日报/周报/月报等）与外部数据连接器",
+    "tabExperts": "专家",
+    "tabSkills": "技能管理",
+    "tabConnectors": "连接器",
+    "skillTargetExpert": "当前管理对象：",
+    "skillsHint": "已预置劳资日报、周报、月报、工资超欠付判定及合照人脸圈注等核心业务技能，支持按智能体独立启停与编辑",
+    "subTabSkills": "技能列表",
+    "subTabPlugins": "技能插件包",
+    "noExpertForSkills": "暂无可配置技能的智能体，请先在「专家」页签创建或启用专家"
+  },
+  "projects": {
+    "sectionTitle": "项目文件夹",
+    "chatsSectionTitle": "聊天记录",
+    "noChats": "发起对话后，记录将保存在此处",
+    "noStandaloneChats": "发起对话后，记录将保存在此处",
+    "addProject": "选择本地项目文件夹",
+    "newChat": "新建对话",
+    "cloudMode": "云端对话",
+    "localOnline": "本机已连接",
+    "localOffline": "本机离线",
+    "rebindFolder": "重新绑定本地目录",
+    "switchToCloud": "改用云端运行",
+    "settingsTitle": "项目空间设置"
+  },
+  "studio": {
+    "title": "工作面板",
+    "tabFiles": "文件",
+    "tabDeliverables": "产物",
+    "tabTerminal": "终端",
+    "tabBrowser": "浏览器",
+    "bottomDeliverablesPrefix": "本轮产物:",
+    "locateFile": "定位文件"
+  },
+  "modelGrants": {
+    "title": "模型授权管理",
+    "subtitle": "由管理员统一维护模型与敏感凭证，动态为普通用户或用户分组分配可用模型，修改后立即生效",
+    "manageProviders": "配置模型供应商",
+    "manageUsers": "管理用户与分组",
+    "manageGroups": "前往分组管理",
+    "refresh": "刷新",
+    "policyTitle": "严格授权管控已开启",
+    "strictModeTag": "默认拒绝 · 按需分配",
+    "standardModeTag": "标准模式",
+    "policyDesc": "普通用户默认没有任何可用模型，且无法查看供应商地址与凭证信息；仅可使用此处「直接分配」或通过已启用「用户分组」继承的模型。管理员始终拥有全部已启用模型的访问权限。",
+    "statUsableModels": "已启用对话模型",
+    "statUsableModelsSub": "已在「模型」中配置凭证并启用",
+    "statAssignedUsers": "已授权普通用户",
+    "statAssignedUsersSub": "至少拥有 1 个可用模型",
+    "statUnassignedUsers": "待分配普通用户",
+    "statUnassignedUsersSub": "分配模型前无法发起对话",
+    "statGrantedGroups": "已授权用户分组",
+    "statGrantedGroupsSub": "分组内成员自动继承模型权限",
+    "noModelsBannerTitle": "尚未配置可用的对话模型",
+    "noModelsBannerDesc": "请先前往「管理 → 模型」配置模型供应商并启用至少一个对话模型，然后再回到此处为用户分配。",
+    "goConfigureModels": "去配置模型",
+    "tabUsers": "按用户分配 ({{count}})",
+    "tabGroups": "按用户分组分配 ({{count}})",
+    "searchUsersPlaceholder": "搜索用户名、姓名或邮箱…",
+    "filterNormalUsers": "普通用户",
+    "filterUnassigned": "待分配",
+    "filterAssigned": "已分配",
+    "filterIncludeAdmins": "含管理员",
+    "batchGrant": "批量分配 ({{count}})",
+    "batchRevoke": "批量收回 ({{count}})",
+    "colUser": "用户",
+    "colGroups": "所属分组",
+    "colDirectModels": "直接分配模型",
+    "colGroupModels": "分组继承模型",
+    "colEffective": "当前状态",
+    "colAction": "操作",
+    "roleAdmin": "管理员",
+    "disabledTag": "已停用",
+    "adminAllModels": "管理员全量可用",
+    "adminExempt": "无需分配",
+    "effectiveCount": "可用 {{count}} 个",
+    "unassignedBadge": "未分配（不可用）",
+    "assignAction": "分配模型",
+    "groupsHint": "为已启用的用户分组分配模型后，分组内全部成员自动获得对应模型的使用权限；停用分组将立即收回继承权限。",
+    "colGroupName": "用户分组",
+    "colMembers": "成员数",
+    "colAssignedModels": "已分配模型",
+    "groupEnabled": "已启用",
+    "groupDisabled": "已停用",
+    "memberCount": "{{count}} 人",
+    "emptyGroups": "暂无用户分组，请先前往「用户 → 用户分组」创建",
+    "userDrawerTitle": "分配模型 · {{name}}",
+    "groupDrawerTitle": "分组模型授权 · {{name}}",
+    "inheritedNoticeTitle": "该用户已通过所属分组继承以下模型（直接勾选可额外追加专属模型）：",
+    "groupDisabledWarn": "该分组当前处于停用状态，保存的授权将在分组重新启用后生效。",
+    "selectedCount": "已选择 {{selected}} / {{total}} 个模型",
+    "selectAll": "全选",
+    "clearAll": "清空",
+    "selectProvider": "全选该供应商",
+    "unselectProvider": "取消该供应商",
+    "inheritedBadge": "分组继承",
+    "reasoningBadge": "推理",
+    "noModelsAvailable": "暂无已启用的对话模型",
+    "save": "保存并立即生效",
+    "saveSuccess": "模型授权已更新并立即生效",
+    "saveFailed": "保存模型授权失败",
+    "loadFailed": "加载模型授权列表失败",
+    "batchGrantTitle": "批量分配模型（已选 {{count}} 位用户）",
+    "batchRevokeTitle": "批量收回直接分配模型（已选 {{count}} 位用户）",
+    "confirmBatchGrant": "确认批量分配",
+    "confirmBatchRevoke": "确认批量收回",
+    "batchSelectModelHint": "请至少选择一个模型",
+    "batchSuccess": "批量更新模型授权成功"
   },
   "zeronOverview": {
     "title": "平台概览",
@@ -90,5 +237,25 @@
     "saveFailed": "保存员工扩展档案失败",
     "loadProfileError": "无法加载扩展档案，请确认扩展服务已启用",
     "lastUpdated": "最近更新"
+  },
+  "qxbToken": {
+    "modalTitle": "配置薪莫愁数据平台个人令牌",
+    "firstUseTag": "首次使用 · 输入令牌",
+    "welcomeBannerText": "已内置「薪莫愁数据平台」连接器与薪莫愁专家团，首次使用输入您的个人令牌即可持久启用实时数据与报表能力。",
+    "configureNow": "输入个人令牌",
+    "later": "稍后",
+    "isolationTitle": "一用户一令牌、互相隔离，首次输入后持久保存",
+    "isolationDesc": "端点：{{endpoint}}（Streamable HTTP · Bearer 认证）。令牌仅加密保存在您个人账号与专属工作空间中，供薪莫愁专家团及日报/周报/月报/超欠付插件自动复用，其他用户不可访问。",
+    "tokenLabel": "个人接入令牌（Bearer Token）",
+    "tokenPlaceholder": "粘贴您的个人令牌（qat_...）",
+    "tokenHelp": "直接粘贴令牌（形如 qat_...）即可，自动兼容是否包含 Bearer 前缀。",
+    "tokenRequired": "请输入您的个人接入令牌",
+    "defaultOpenLabel": "默认开启此连接器",
+    "verifyAndSave": "验证并保存",
+    "saveWithoutVerify": "直接保存",
+    "skipVerifyHint": "仅保存令牌而不立即发起远端校验",
+    "saveSuccess": "令牌已加密保存到您的个人环境",
+    "saveVerifiedCount": "令牌已验证并加密保存（已发现 {{count}} 个工具）",
+    "saveFailed": "保存或校验令牌失败，请检查令牌是否正确"
   }
 }

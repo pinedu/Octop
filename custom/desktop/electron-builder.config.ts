@@ -72,6 +72,10 @@ const outputDir = process.env.ZERON_DESKTOP_OUT_DIR?.trim()
   ? path.resolve(process.env.ZERON_DESKTOP_OUT_DIR.trim())
   : path.resolve(currentDir, "release");
 
+const isRemoteClient =
+  (process.env.ZERON_DESKTOP_MODE ?? "remote").trim().toLowerCase() !== "local";
+const remoteNsisInclude = path.resolve(currentDir, "installer-remote.nsh");
+
 const rebrandedMacExtendInfo = Object.fromEntries(
   Object.entries(upstreamConfig.mac.extendInfo ?? {}).map(([k, v]) => [
     k,
@@ -97,12 +101,18 @@ export default {
     ...upstreamConfig.directories,
     output: outputDir,
   },
-  extraResources: [
-    { from: iconIco, to: "icon.ico" },
-    { from: iconPng, to: "icon.png" },
-    { from: portableResourcesDir, to: "portable" },
-    { from: "build/linux-desktop-shortcut.sh", to: "linux-desktop-shortcut.sh" },
-  ],
+  extraResources: isRemoteClient
+    ? [
+        { from: iconIco, to: "icon.ico" },
+        { from: iconPng, to: "icon.png" },
+        { from: "build/linux-desktop-shortcut.sh", to: "linux-desktop-shortcut.sh" },
+      ]
+    : [
+        { from: iconIco, to: "icon.ico" },
+        { from: iconPng, to: "icon.png" },
+        { from: portableResourcesDir, to: "portable" },
+        { from: "build/linux-desktop-shortcut.sh", to: "linux-desktop-shortcut.sh" },
+      ],
   mac: {
     ...upstreamConfig.mac,
     icon: iconIcns,
@@ -129,6 +139,7 @@ export default {
   },
   nsis: {
     ...upstreamConfig.nsis,
+    ...(isRemoteClient ? { include: remoteNsisInclude } : {}),
     shortcutName: productName,
     uninstallDisplayName: productName,
     installerIcon: iconIco,

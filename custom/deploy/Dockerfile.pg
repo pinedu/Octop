@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1
+# =============================================================================
+# ZERON 薪莫愁 — PostgreSQL 16 (Alpine) + pgvector Extension
+#
+# Built directly on top of `postgres:16-alpine` so existing Alpine/musl PGDATA
+# volumes upgrade seamlessly without glibc/musl collation mismatches, while
+# providing the `vector` extension required by Octop Knowledge Base indexing.
+#
+# License: pgvector is distributed under the permissive PostgreSQL License.
+# =============================================================================
+ARG ZERON_PG_BASE_IMAGE=postgres:16-alpine
+FROM ${ZERON_PG_BASE_IMAGE} AS builder
+
+ARG PGVECTOR_VERSION=v0.8.0
+ARG PGVECTOR_TARBALL_URL=
+ARG APK_MIRROR=
+
+RUN set -eu; \
+    if [ -f /usr/local/share/postgresql/extension/vector.control ] \
+       || [ -f /usr/share/postgresql/16/extension/vector.control ]; then \
+        echo "Base image already provides pgvector; skipping source build."; \
+        mkdir -p /out/lib /out/ext; \
+        exit 0; \
+    fi; \
+    if [ -n "$APK_MIRROR" ] && [ -f /etc/apk/repositories ]; then \
+        sed -i "s|https\?://dl-cdn.alpinelinux.org|https://${APK_MIRROR}|g" /etc/apk/repositories; \
+    fi; \
+    apk add --no-cache build-base curl tar; \
+    TARBALL_URL="${PGVECTOR_TARBALL_URL:-https://github.com/pgvector/pgvector/archive/refs/tags/${PGVECTOR_VERSION}.tar.gz}"; \
+    mkdir -p /tmp/pgvector; \
+    curl -fsSL --retry 3 --retry-delay 2 "$TARBALL_URL" | tar -xz --strip-components=1 -C /tmp/pgvector; \
+    make -C /tmp/pgvector PG_CONFIG=/usr/local/bin/pg_config OPTFLAGS="" with_llvm=no; \
+    make -C /tmp/pgvector PG_CONFIG=/usr/local/bin/pg_config with_llvm=no install; \
+    mkdir -p /out/lib /out/ext; \
+    cp -a /usr/local/lib/postgresql/vector.so /out/lib/; \
+    cp -a /usr/local/share/postgresql/extension/vector* /out/ext/
+
+FROM ${ZERON_PG_BASE_IMAGE}
+
+COPY --from=builder /out/lib/ /usr/local/lib/postgresql/
+COPY --from=builder /out/ext/ /usr/local/share/postgresql/extension/
+
+# Auto-enable pgvector on fresh database initialization (existing volumes are
+# handled idempotently by deploy.sh and zeron_xmc startup bootstrap).
+RUN printf 'CREATE EXTENSION IF NOT EXISTS vector;\n' > /docker-entrypoint-initdb.d/01-vector.sql \
+    && (test -f /usr/local/share/postgresql/extension/vector.control \
+        || test -f /usr/share/postgresql/16/extension/vector.control)

@@ -1,4 +1,5 @@
 import { getApiUrl } from "@/api/config";
+import { installLocalStorageSyncHook } from "@custom/uiPreferencesSync";
 
 export interface ZeronBranding {
   product_name: string;
@@ -52,6 +53,7 @@ export function getZeronBranding(forceRefresh = false): Promise<ZeronBranding> {
 }
 
 if (typeof document !== "undefined") {
+  installLocalStorageSyncHook();
   document.documentElement.setAttribute("data-platform", "zeron-xmc");
   void getZeronBranding().then((branding) => {
     if (

@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +23,51 @@ DEFAULT_BRAND_NAME = "ZERON 薪莫愁"
 DEFAULT_BRAND_SHORT_NAME = "ZERON"
 DEFAULT_PRIMARY_COLOR = "#1677ff"
 DEFAULT_DISABLE_SELF_UPDATE = True
+DEFAULT_DISABLE_SETUP_WIZARD = True
+DEFAULT_STRICT_MODEL_ACCESS = True
+DEFAULT_MINIMAL_USER_PERMISSIONS = True
+DEFAULT_BOOTSTRAP_ADMIN_USERNAME = "admin"
+DEFAULT_BOOTSTRAP_ADMIN_DISPLAY_NAME = "平台管理员"
+DEFAULT_BOOTSTRAP_ADMIN_LOCALE = "zh"
+DEFAULT_AUTO_ENABLE_KNOWLEDGE = True
+DEFAULT_KNOWLEDGE_EMBEDDING_MODEL = "BAAI/bge-small-zh-v1.5"
+DEFAULT_BUNDLED_EMBEDDING_DIR = ""
+DEFAULT_BUNDLED_PLUGINS_DIR = ""
+DEFAULT_BUNDLED_EXPERTS_DIR = ""
+DEFAULT_MODEL_PROVIDER_NAME = "zeron-default"
+DEFAULT_MODEL_PROVIDER_KIND = "openai"
+DEFAULT_MODEL_AUTO_GRANT = True
+
+# Default hidden upstream connectors (C05 tencent-ardot, C11 dida365, C16 obsidian-cli, C23 gitea)
+DEFAULT_DISABLED_CONNECTOR_KINDS: tuple[str, ...] = (
+    "tencent-ardot",
+    "dida365",
+    "obsidian-cli",
+    "gitea",
+)
+
+# Default hidden upstream built-in skills (K. Apple macOS exclusive suite)
+DEFAULT_DISABLED_BUILTIN_SKILLS: tuple[str, ...] = (
+    "apple-notes",
+    "apple-reminders",
+    "findmy",
+    "imessage",
+)
+
+# Minimal default permission keys for standard business users (Chat is always ungated):
+# Experts, Automation (Cron Tasks), Skills & Agent Plugins (to toggle built-in
+# capabilities on/off), Knowledge Bases, and Connectors. Admins can grant
+# additional permissions per role/user.
+MINIMAL_USER_ROLE_PERMISSIONS: tuple[str, ...] = (
+    "experts",
+    "tasks",
+    "skills",
+    "agent_plugins",
+    "knowledge_bases",
+    "connector_enabled",
+    "connector_builtin",
+    "connector_custom",
+)
 
 _TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 _FALSE_VALUES = frozenset({"0", "false", "no", "off"})
@@ -37,6 +82,28 @@ class ZeronXmcConfig:
     primary_color: str = DEFAULT_PRIMARY_COLOR
     disable_self_update: bool = DEFAULT_DISABLE_SELF_UPDATE
     extra_cors_origins: tuple[str, ...] = ()
+    disable_setup_wizard: bool = DEFAULT_DISABLE_SETUP_WIZARD
+    strict_model_access: bool = DEFAULT_STRICT_MODEL_ACCESS
+    minimal_user_permissions: bool = DEFAULT_MINIMAL_USER_PERMISSIONS
+    bootstrap_admin_username: str = DEFAULT_BOOTSTRAP_ADMIN_USERNAME
+    bootstrap_admin_password: str = ""
+    bootstrap_admin_display_name: str = DEFAULT_BOOTSTRAP_ADMIN_DISPLAY_NAME
+    bootstrap_admin_email: str = ""
+    bootstrap_admin_locale: str = DEFAULT_BOOTSTRAP_ADMIN_LOCALE
+    auto_enable_knowledge: bool = DEFAULT_AUTO_ENABLE_KNOWLEDGE
+    knowledge_embedding_model: str = DEFAULT_KNOWLEDGE_EMBEDDING_MODEL
+    bundled_embedding_dir: str = DEFAULT_BUNDLED_EMBEDDING_DIR
+    bundled_plugins_dir: str = DEFAULT_BUNDLED_PLUGINS_DIR
+    bundled_experts_dir: str = DEFAULT_BUNDLED_EXPERTS_DIR
+    default_model_provider_name: str = DEFAULT_MODEL_PROVIDER_NAME
+    default_model_provider_kind: str = DEFAULT_MODEL_PROVIDER_KIND
+    default_model_base_url: str = ""
+    default_model_api_key: str = field(default="", repr=False)
+    default_model_id: str = ""
+    default_model_ids: tuple[str, ...] = ()
+    default_model_auto_grant: bool = DEFAULT_MODEL_AUTO_GRANT
+    disabled_connector_kinds: tuple[str, ...] = DEFAULT_DISABLED_CONNECTOR_KINDS
+    disabled_builtin_skills: tuple[str, ...] = DEFAULT_DISABLED_BUILTIN_SKILLS
 
 
 def _default_config_path() -> Path:
@@ -93,6 +160,12 @@ def _non_empty_str(value: Any, *, fallback: str) -> str:
     return fallback
 
 
+def _optional_str(value: Any, *, fallback: str = "") -> str:
+    if isinstance(value, str):
+        return value.strip()
+    return fallback
+
+
 def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
     """Load ZERON 薪莫愁 extension configuration with env overrides."""
     target_path = config_path if config_path is not None else _default_config_path()
@@ -109,6 +182,78 @@ def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
         default=DEFAULT_DISABLE_SELF_UPDATE,
     )
     extra_cors_origins = _parse_origins(section.get("extra_cors_origins"))
+    disable_setup_wizard = _parse_bool(
+        section.get("disable_setup_wizard"),
+        default=DEFAULT_DISABLE_SETUP_WIZARD,
+    )
+    strict_model_access = _parse_bool(
+        section.get("strict_model_access"),
+        default=DEFAULT_STRICT_MODEL_ACCESS,
+    )
+    minimal_user_permissions = _parse_bool(
+        section.get("minimal_user_permissions"),
+        default=DEFAULT_MINIMAL_USER_PERMISSIONS,
+    )
+    bootstrap_admin_username = _non_empty_str(
+        section.get("bootstrap_admin_username"),
+        fallback=DEFAULT_BOOTSTRAP_ADMIN_USERNAME,
+    )
+    bootstrap_admin_password = _optional_str(section.get("bootstrap_admin_password"))
+    bootstrap_admin_display_name = _non_empty_str(
+        section.get("bootstrap_admin_display_name"),
+        fallback=DEFAULT_BOOTSTRAP_ADMIN_DISPLAY_NAME,
+    )
+    bootstrap_admin_email = _optional_str(section.get("bootstrap_admin_email"))
+    bootstrap_admin_locale = _non_empty_str(
+        section.get("bootstrap_admin_locale"),
+        fallback=DEFAULT_BOOTSTRAP_ADMIN_LOCALE,
+    )
+    auto_enable_knowledge = _parse_bool(
+        section.get("auto_enable_knowledge"),
+        default=DEFAULT_AUTO_ENABLE_KNOWLEDGE,
+    )
+    knowledge_embedding_model = _non_empty_str(
+        section.get("knowledge_embedding_model"),
+        fallback=DEFAULT_KNOWLEDGE_EMBEDDING_MODEL,
+    )
+    bundled_embedding_dir = _optional_str(
+        section.get("bundled_embedding_dir"),
+        fallback=DEFAULT_BUNDLED_EMBEDDING_DIR,
+    )
+    bundled_plugins_dir = _optional_str(
+        section.get("bundled_plugins_dir"),
+        fallback=DEFAULT_BUNDLED_PLUGINS_DIR,
+    )
+    bundled_experts_dir = _optional_str(
+        section.get("bundled_experts_dir"),
+        fallback=DEFAULT_BUNDLED_EXPERTS_DIR,
+    )
+    default_model_provider_name = _non_empty_str(
+        section.get("default_model_provider_name"),
+        fallback=DEFAULT_MODEL_PROVIDER_NAME,
+    )
+    default_model_provider_kind = _non_empty_str(
+        section.get("default_model_provider_kind"),
+        fallback=DEFAULT_MODEL_PROVIDER_KIND,
+    )
+    default_model_base_url = _optional_str(section.get("default_model_base_url"))
+    default_model_api_key = _optional_str(section.get("default_model_api_key"))
+    default_model_id = _optional_str(section.get("default_model_id"))
+    default_model_ids = _parse_origins(section.get("default_model_ids"))
+    default_model_auto_grant = _parse_bool(
+        section.get("default_model_auto_grant"),
+        default=DEFAULT_MODEL_AUTO_GRANT,
+    )
+    disabled_connector_kinds = (
+        _parse_origins(section.get("disabled_connector_kinds"))
+        if "disabled_connector_kinds" in section
+        else DEFAULT_DISABLED_CONNECTOR_KINDS
+    )
+    disabled_builtin_skills = (
+        _parse_origins(section.get("disabled_builtin_skills"))
+        if "disabled_builtin_skills" in section
+        else DEFAULT_DISABLED_BUILTIN_SKILLS
+    )
 
     env_brand = os.environ.get("ZERON_XMC_BRAND_NAME")
     if env_brand is not None and env_brand.strip():
@@ -130,10 +275,134 @@ def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
     if env_cors is not None:
         extra_cors_origins = _parse_origins(env_cors)
 
+    env_disable_setup = os.environ.get("ZERON_XMC_DISABLE_SETUP_WIZARD")
+    if env_disable_setup is not None and env_disable_setup.strip():
+        disable_setup_wizard = _parse_bool(env_disable_setup, default=disable_setup_wizard)
+
+    env_strict_models = os.environ.get("ZERON_XMC_STRICT_MODEL_ACCESS")
+    if env_strict_models is not None and env_strict_models.strip():
+        strict_model_access = _parse_bool(env_strict_models, default=strict_model_access)
+
+    env_minimal_perms = os.environ.get("ZERON_XMC_MINIMAL_USER_PERMISSIONS")
+    if env_minimal_perms is not None and env_minimal_perms.strip():
+        minimal_user_permissions = _parse_bool(
+            env_minimal_perms,
+            default=minimal_user_permissions,
+        )
+
+    env_admin_user = os.environ.get("ZERON_XMC_BOOTSTRAP_ADMIN_USERNAME")
+    if env_admin_user is not None and env_admin_user.strip():
+        bootstrap_admin_username = env_admin_user.strip()
+
+    env_admin_pass = os.environ.get("ZERON_XMC_BOOTSTRAP_ADMIN_PASSWORD")
+    if env_admin_pass is not None and env_admin_pass.strip():
+        bootstrap_admin_password = env_admin_pass.strip()
+
+    env_admin_display = os.environ.get("ZERON_XMC_BOOTSTRAP_ADMIN_DISPLAY_NAME")
+    if env_admin_display is not None and env_admin_display.strip():
+        bootstrap_admin_display_name = env_admin_display.strip()
+
+    env_admin_email = os.environ.get("ZERON_XMC_BOOTSTRAP_ADMIN_EMAIL")
+    if env_admin_email is not None:
+        bootstrap_admin_email = env_admin_email.strip()
+
+    env_admin_locale = os.environ.get("ZERON_XMC_BOOTSTRAP_ADMIN_LOCALE")
+    if env_admin_locale is not None and env_admin_locale.strip():
+        bootstrap_admin_locale = env_admin_locale.strip()
+
+    env_auto_kb = os.environ.get("ZERON_XMC_AUTO_ENABLE_KNOWLEDGE")
+    if env_auto_kb is not None and env_auto_kb.strip():
+        auto_enable_knowledge = _parse_bool(env_auto_kb, default=auto_enable_knowledge)
+
+    env_kb_model = os.environ.get("ZERON_XMC_KNOWLEDGE_EMBEDDING_MODEL")
+    if env_kb_model is not None and env_kb_model.strip():
+        knowledge_embedding_model = env_kb_model.strip()
+
+    env_bundled_dir = os.environ.get("ZERON_XMC_BUNDLED_EMBEDDING_DIR")
+    if env_bundled_dir is not None:
+        bundled_embedding_dir = env_bundled_dir.strip()
+
+    env_plugins_dir = os.environ.get("ZERON_XMC_BUNDLED_PLUGINS_DIR")
+    if env_plugins_dir is not None:
+        bundled_plugins_dir = env_plugins_dir.strip()
+
+    env_experts_dir = os.environ.get("ZERON_XMC_BUNDLED_EXPERTS_DIR")
+    if env_experts_dir is not None:
+        bundled_experts_dir = env_experts_dir.strip()
+
+    env_dm_provider = os.environ.get("ZERON_XMC_DEFAULT_MODEL_PROVIDER_NAME")
+    if env_dm_provider is not None and env_dm_provider.strip():
+        default_model_provider_name = env_dm_provider.strip()
+
+    env_dm_kind = os.environ.get("ZERON_XMC_DEFAULT_MODEL_PROVIDER_KIND")
+    if env_dm_kind is not None and env_dm_kind.strip():
+        default_model_provider_kind = env_dm_kind.strip()
+
+    env_dm_base_url = os.environ.get("ZERON_XMC_DEFAULT_MODEL_BASE_URL")
+    if env_dm_base_url is not None:
+        default_model_base_url = env_dm_base_url.strip()
+
+    env_dm_api_key = os.environ.get("ZERON_XMC_DEFAULT_MODEL_API_KEY")
+    if env_dm_api_key is not None:
+        default_model_api_key = env_dm_api_key.strip()
+
+    env_dm_id = os.environ.get("ZERON_XMC_DEFAULT_MODEL_ID")
+    if env_dm_id is not None:
+        default_model_id = env_dm_id.strip()
+
+    env_dm_ids = os.environ.get("ZERON_XMC_DEFAULT_MODEL_IDS")
+    if env_dm_ids is not None:
+        default_model_ids = _parse_origins(env_dm_ids)
+
+    env_dm_auto_grant = os.environ.get("ZERON_XMC_DEFAULT_MODEL_AUTO_GRANT")
+    if env_dm_auto_grant is not None and env_dm_auto_grant.strip():
+        default_model_auto_grant = _parse_bool(
+            env_dm_auto_grant,
+            default=default_model_auto_grant,
+        )
+
+    env_disabled_conns = os.environ.get("ZERON_XMC_DISABLED_CONNECTOR_KINDS")
+    if env_disabled_conns is not None:
+        disabled_connector_kinds = (
+            ()
+            if env_disabled_conns.strip().lower() == "none"
+            else _parse_origins(env_disabled_conns)
+        )
+
+    env_disabled_skills = os.environ.get("ZERON_XMC_DISABLED_BUILTIN_SKILLS")
+    if env_disabled_skills is not None:
+        disabled_builtin_skills = (
+            ()
+            if env_disabled_skills.strip().lower() == "none"
+            else _parse_origins(env_disabled_skills)
+        )
+
     return ZeronXmcConfig(
         brand_name=brand_name,
         brand_short_name=brand_short_name,
         primary_color=primary_color,
         disable_self_update=disable_self_update,
         extra_cors_origins=extra_cors_origins,
+        disable_setup_wizard=disable_setup_wizard,
+        strict_model_access=strict_model_access,
+        minimal_user_permissions=minimal_user_permissions,
+        bootstrap_admin_username=bootstrap_admin_username,
+        bootstrap_admin_password=bootstrap_admin_password,
+        bootstrap_admin_display_name=bootstrap_admin_display_name,
+        bootstrap_admin_email=bootstrap_admin_email,
+        bootstrap_admin_locale=bootstrap_admin_locale,
+        auto_enable_knowledge=auto_enable_knowledge,
+        knowledge_embedding_model=knowledge_embedding_model,
+        bundled_embedding_dir=bundled_embedding_dir,
+        bundled_plugins_dir=bundled_plugins_dir,
+        bundled_experts_dir=bundled_experts_dir,
+        default_model_provider_name=default_model_provider_name,
+        default_model_provider_kind=default_model_provider_kind,
+        default_model_base_url=default_model_base_url,
+        default_model_api_key=default_model_api_key,
+        default_model_id=default_model_id,
+        default_model_ids=default_model_ids,
+        default_model_auto_grant=default_model_auto_grant,
+        disabled_connector_kinds=disabled_connector_kinds,
+        disabled_builtin_skills=disabled_builtin_skills,
     )

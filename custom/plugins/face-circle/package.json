@@ -1,0 +1,17 @@
+{
+  "name": "face-circle",
+  "version": "1.1.1",
+  "description": "集体照人脸检测：检测合照中的人脸并画框编号，另存为 PNG，输出逐脸坐标。仅做位置标注，不做打码或身份识别。",
+  "keywords": [
+    "pi-package",
+    "face-detection",
+    "image-annotation",
+    "local-offline"
+  ],
+  "license": "MIT",
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  }
+}
