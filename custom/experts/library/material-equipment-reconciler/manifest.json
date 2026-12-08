@@ -1,0 +1,79 @@
+{
+  "id": "material-equipment-reconciler",
+  "label": {
+    "zh": "甲供材与机械台班核销官",
+    "en": "Owner-Supplied Material & Machinery Shift Reconciler"
+  },
+  "description": {
+    "zh": "核销钢筋、商品混凝土等甲供主材理论定额耗量与实际领用偏差，并交叉比对塔吊、挖机、泵车机械台班签证与施工日志及操作手实名考勤。",
+    "en": "Reconciles owner-supplied rebar/concrete consumption variance and cross-audits crane/excavator machinery shift visas against logs and operator attendance."
+  },
+  "welcome_message": {
+    "zh": "你好，我是甲供材与机械台班核销官。请提供主材领用台账或机械台班签证单，我将结合理论定额损耗率与操作手打卡记录为您排查超耗与虚报台班。",
+    "en": "Hello, share material issue ledgers or machinery shift visas to detect over-consumption and inflated shift claims."
+  },
+  "icon_name": "hard-drive",
+  "color": "#c2410c",
+  "scene": "commercial_cost",
+  "sub_scene": "foundation,structure,mep_finishing,settlement",
+  "aec_metadata": {
+    "domain": "commercial_cost",
+    "stages": [
+      "foundation",
+      "structure",
+      "mep_finishing",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "SiteVisaEvent",
+      "BuildingZone",
+      "WorkTaskNode",
+      "AttendanceRecord",
+      "ChangeClaimVoucher"
+    ],
+    "shacl_shapes": [
+      "SiteVisaEventShape",
+      "TriStateObservationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "ISO 19650 · DiCon · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "机械台班签证与司机打卡交叉核验",
+        "en": "Machinery Shift vs. Operator Attendance"
+      },
+      "description": {
+        "zh": "比对挖机/吊车台班签证与机械操作手实名打卡及施工部位日志",
+        "en": "Cross-check machinery shift claims against operator clock-ins"
+      },
+      "prompt": {
+        "zh": "请核对分包申报的土方挖机与汽车吊机械台班签证单，比对当日操作手实名考勤与现场施工部位作业记录，排查空转或重复台班签证。",
+        "en": "Cross-audit submitted excavator and crane shift visas against operator attendance and site logs."
+      },
+      "color": "#ffedd5",
+      "icon_name": "hard-drive"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "核算主体结构 1~10 层甲供钢筋与商混实际领用量、定额损耗上限与超耗扣款金额",
+      "穿透审核零星吊装与土方机械台班签证，排查当日无特种操作手打卡的异常台班"
+    ],
+    "en": [
+      "Reconcile owner-supplied rebar and concrete usage against theoretical allowance limits",
+      "Audit excavator and crane shift visas against operator biometric attendance"
+    ]
+  }
+}

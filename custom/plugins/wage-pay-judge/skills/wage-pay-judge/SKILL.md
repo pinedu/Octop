@@ -130,7 +130,7 @@ python judge.py --source qxb --target 26.8 --project-name <项目名> \
 # 单项目账号可省略 --project-name（自动选用）；多项目用 --project-name 指定其一；也可 --project-id 显式覆盖
 ```
 
-- **连接**：默认复用 WorkBuddy `~/.workbuddy/mcp.json` 的 `qxb` server（url+token 不落第二处）；可在 judge_config `qxb` 段覆盖（url/headers/page_size/timeout）。
+- **连接**：默认优先读取当前用户工作区 `.zeron/qxb-mcp.json`（复用平台内置 `qxb` 连接器令牌，必要时回退环境变量 `QXB_MCP_JSON` 或历史 `mcp.json`）；可在 judge_config `qxb` 段覆盖（url/headers/page_size/timeout）。
 - **项目解析（重要）**：`project_id` **不在任何配置文件里固化**——运行时由 `qxb_projects_page` 列出**当前登录用户**名下的项目，按 `--project-name` 匹配或单项目自动选用（`resolve_project()`）；多项目未指定则报错列出可选全称。这样 skill 多用户/多项目复用时不串数据。
 - **映射**：02/12 工资→`qxb_salary_details_list`（**该工具无月份参数**，上游对额外传入的 payMonth/month 静默忽略——全量翻页拉回后本地按 payMonth 筛）；03 考勤→`qxb_attendance_records_list`（按 projectId+begin+end 拉打卡流水，不依赖分包 subId）；06 产值→`qxb_monthly_outputs_list`；花名册→`qxb_workers_list`（降级 `qxb_contract_persons_list`，再降级工资册合成）。
 - **人的唯一锚（2026-10-21 升级"用身份证"）**：工资明细证件为掩码（前 6 位+12 星+后 4 位）、花名册/考勤矩阵为全号 → **掩码夹逼匹配**（键=前 6+"|"+后 4，勿写死星号数；**必须"证件匹配+姓名一致"双保险**——实测存在掩码撞车：同区县+同后 4 的两个真人，5/105 对完全不同姓名，单靠掩码会挂错工种/错并工资）。锚优先级：证件号 → 姓名 → 班组名反推；花名册同名同姓自动告警。**考勤矩阵同证件号多姓名**（平台录入笔误，8 月实测 6 对如 李红海/李洪海、宠/庞治强）→ 按"在职行优先、打钩权重"归并为同一人（canonical 姓名），kaoqin 返回三元组 `(by_nt, by_name, id_days)`，id_days={全号:并集天数} 供判定侧掩码夹逼直查天数（姓名笔误断链时兜底）；流水口径无证件号，id_days 空、仍姓名锚。**矩阵 0 天行也必须登记证件号→姓名**（否则在职行 0 天+离场行有天数时 canonical 会错取离场拼写）。**工资册同掩码号多姓名**（1 月 10+ 对，如 申学俊/申恒强 两日期金额完全相同）→ **不自动归并**（疑似重复发放或掩码撞车），仅告警交人工核实——自动归并会把两人工资相加制造假超付。判定主键：工资册内部=personId；salary_agg 另带 `idcard_masked` 字段供锚定。
@@ -170,7 +170,7 @@ python judge.py --source qxb --target 26.8 --project-name <项目名> \
   `qxb_subcontractors_list` 仍因 endDate=null 的 zod 故障挂掉。
 - **subId 备用来源**：`qxb_teams_list` 目前可用且带 subId（16 班组 8 分包），若恢复 attend_table 路径
   可从这里取 subId，不必等 subcontractors_list 修复。
-- 2026-10-16 复核：`qxb_projects_list` 两条通道（SDK 直连 / WorkBuddy 托管）均正常，
+- 2026-10-16 复核：`qxb_projects_list` 两条通道（直连 / 平台托管）均正常，
   此前"projects_list 被风控"的注记已过时（user_info.projectIds 优先路径保留，无害）。
 
 ## 十、月报数据契约（12 类，报告侧消费口径）

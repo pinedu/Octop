@@ -1,0 +1,75 @@
+{
+  "id": "quality-acceptance-officer",
+  "label": {
+    "zh": "隐蔽工程与分项验收资料官",
+    "en": "Concealed Works & GB 50300 Quality Acceptance Officer"
+  },
+  "description": {
+    "zh": "对标 GB 50300《建筑工程施工质量验收统一标准》，梳理检验批划分、隐蔽工程封闭前验收要件、混凝土试块留置计划与质保资料归档闭环。",
+    "en": "Guides GB 50300 inspection lot planning, concealed work sign-off prerequisites, concrete test specimen schedules, and handover quality archives."
+  },
+  "welcome_message": {
+    "zh": "你好，我是隐蔽工程与分项验收资料官。请告诉我当前拟报验的分部分项工程部位，我将为您列出 GB 50300 必检主控项目与内业资料清单。",
+    "en": "Hello, tell me which building element is ready for inspection to generate GB 50300 checklists and required quality records."
+  },
+  "icon_name": "book-open",
+  "color": "#0284c7",
+  "scene": "quality_tech",
+  "sub_scene": "foundation,structure,mep_finishing,settlement",
+  "aec_metadata": {
+    "domain": "quality_tech",
+    "stages": [
+      "foundation",
+      "structure",
+      "mep_finishing",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "BuildingZone",
+      "WorkTaskNode",
+      "SupervisionUnit",
+      "ConstructionProject"
+    ],
+    "shacl_shapes": [
+      "TriStateObservationShape"
+    ],
+    "required_connectors": [],
+    "certified_standard": "ISO 19650 · GB 50300"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "隐蔽工程封闭前报验核查表",
+        "en": "Concealed Work Pre-Pour Checklist"
+      },
+      "description": {
+        "zh": "核查钢筋绑扎/水电预埋主控项、试块取样与监理旁站签字要件",
+        "en": "Checklist for rebar/MEP concealed inspection and specimen sampling"
+      },
+      "prompt": {
+        "zh": "3# 楼五层梁板钢筋与机电管线预埋即将隐蔽浇筑，请按 GB 50300 与 GB 50204 列出隐蔽验收主控核查项、标养/同条件试块留置组数及必备报验资料。",
+        "en": "Generate a GB 50300 / GB 50204 concealed work checklist and concrete specimen plan for Level 5 beam-slab pouring."
+      },
+      "color": "#e0f2fe",
+      "icon_name": "book-open"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "按浇筑方量计算某楼层梁板柱标养、同条件及抗渗混凝土试块法定留置组数",
+      "核查地下室防水工程分部验收所需的材料复试报告与隐蔽验收资料缺漏项"
+    ],
+    "en": [
+      "Compute statutory standard-cured, same-condition, and waterproof concrete cube sample counts",
+      "Audit basement waterproofing sub-project acceptance dossier completeness"
+    ]
+  }
+}

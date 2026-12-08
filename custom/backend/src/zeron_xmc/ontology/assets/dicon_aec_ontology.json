@@ -1,0 +1,502 @@
+{
+  "@context": {
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "sh": "http://www.w3.org/ns/shacl#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dicon": "https://w3id.org/digitalconstruction/0.5/",
+    "ifc": "https://standards.buildingsmart.org/IFC/DEV/IFC4/ADD2_TC1/OWL#",
+    "bsdd": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/",
+    "iso19650": "urn:iso:std:iso:19650:-1:ed-1:",
+    "xmc": "https://ontology.zeron-xmc.local/aec/v1#"
+  },
+  "ontology_id": "https://ontology.zeron-xmc.local/aec/v1",
+  "version": "1.0.0",
+  "certification_status": "certified",
+  "certified_by": "OntoStudio & OntoFlow Quality Gate v1.0",
+  "standards_alignment": [
+    "ISO 19650-1/2 (BIM & Construction Lifecycle Information Management)",
+    "DiCon 0.5 (Digital Construction Ontologies: Entities, Agents, Processes, Information, Variables, Contexts)",
+    "buildingSMART ifcOWL & bSDD (Data Dictionary for Trades, Spatial Elements & Units)",
+    "W3C OWL 2 DL & W3C SHACL (Closed-World Quality Gate)",
+    "Palantir AIP Operational Ontology (Semantic Objects + Kinetic Actions)",
+    "NVIDIA AutoOntology MCP Grounding Specification"
+  ],
+  "upper_modules": [
+    {
+      "id": "dicon:Agent",
+      "label_zh": "工程参与主体与人员",
+      "label_en": "Construction Agents & Actors",
+      "definition_zh": "参与建设工程全生命周期的五方责任主体、分包企业、作业班组、劳务工人及现场管理人员。"
+    },
+    {
+      "id": "dicon:Entity",
+      "label_zh": "工程空间与实体构件",
+      "label_en": "Physical & Spatial Built Entities",
+      "definition_zh": "工程项目、标段、单体楼栋、施工区段及危大工程空间部位（对齐 ifc:SpatialElement）。"
+    },
+    {
+      "id": "dicon:Process",
+      "label_zh": "现场作业与履约活动",
+      "label_en": "Construction & Management Processes",
+      "definition_zh": "进退场登记、班组晨会教育、实名制考勤打卡、关键线路工序、现场签证申报及工资专户代发活动。"
+    },
+    {
+      "id": "dicon:Information",
+      "label_zh": "工程契约与合规凭证",
+      "label_en": "Information Containers & Vouchers",
+      "definition_zh": "对齐 ISO 19650 信息容器：劳动合同、特种作业操作证、农民工工资专用账户、变更索赔凭证及 GB/T 9704 公文报告。"
+    },
+    {
+      "id": "dicon:Variable",
+      "label_zh": "工程度量与核定指标",
+      "label_en": "Certified Metrics & Rate Variables",
+      "definition_zh": "工种日工资指导单价区间、出勤工日、签证核定工日及两轮超欠付状态变量。"
+    },
+    {
+      "id": "dicon:Context",
+      "label_zh": "时空与政策监管上下文",
+      "label_en": "Spatio-Temporal & Regulatory Contexts",
+      "definition_zh": "施工阶段、统计窗口（双时态：业务发生期 vs 采集时点）、气象停工环境及根治欠薪六个百分百监管政策。"
+    }
+  ],
+  "classes": [
+    {
+      "id": "ConstructionProject",
+      "uri": "xmc:ConstructionProject",
+      "upper_module": "dicon:Entity",
+      "parent_class": "ifc:IfcProject",
+      "disjoint_with": ["SiteWorker", "ManagementStaff", "LaborContract"],
+      "label_zh": "建设工程项目",
+      "label_en": "Construction Project",
+      "definition_zh": "具备独立施工许可或合同标的的建筑工地项目实体，承载项目全称、动态项目编号、施工阶段及五方责任主体关联。",
+      "definition_en": "A construction site project with distinct permit/contract scope, lifecycle stage, and five-party accountability bindings.",
+      "synonyms": ["项目", "工地", "工程项目", "标段项目", "project"],
+      "key_properties": ["projectId", "projectFullName", "projectShortName", "projectCode", "lifecycleStage"]
+    },
+    {
+      "id": "BuildingZone",
+      "uri": "xmc:BuildingZone",
+      "upper_module": "dicon:Entity",
+      "parent_class": "ifc:IfcSpatialZone",
+      "disjoint_with": ["SiteWorker", "LaborCrew"],
+      "label_zh": "单体楼栋与施工区段",
+      "label_en": "Building & Spatial Zone",
+      "definition_zh": "项目内的单体楼栋（如 3# 楼）、地下室标段或流水施工区段，是工序进度、考勤部位与现场签证的空间锚点。",
+      "definition_en": "Individual building block or spatial work zone within a construction project.",
+      "synonyms": ["楼栋", "栋号", "施工段", "流水段", "作业面", "building"],
+      "key_properties": ["zoneCode", "zoneName", "lifecycleStage"]
+    },
+    {
+      "id": "HazardWorkZone",
+      "uri": "xmc:HazardWorkZone",
+      "upper_module": "dicon:Entity",
+      "parent_class": "BuildingZone",
+      "disjoint_with": ["SiteWorker", "LaborContract"],
+      "label_zh": "危大工程作业部位",
+      "label_en": "High-Hazard Engineering Zone",
+      "definition_zh": "符合住建部 37 号令定义的深基坑、高支模、起重吊装、悬挑脚手架等危险性较大的分部分项工程空间部位，要求强制特种持证核验与专项方案论证。",
+      "definition_en": "High-risk sub-project work zone requiring special operation certificates and expert-reviewed safety schemes.",
+      "synonyms": ["危大工程", "超危大工程", "深基坑", "高支模", "外脚手架作业区"],
+      "key_properties": ["hazardCategory", "requiresExpertPanel", "activePermitStatus"]
+    },
+    {
+      "id": "ProjectOwner",
+      "uri": "xmc:ProjectOwner",
+      "upper_module": "dicon:Agent",
+      "parent_class": "dicon:Organization",
+      "disjoint_with": ["SiteWorker", "ManagementStaff"],
+      "label_zh": "建设单位（甲方/业主）",
+      "label_en": "Project Owner (Appointing Party)",
+      "definition_zh": "对齐 ISO 19650 委任方（Appointing Party），负责工程投资、人工费按月拨付至工资专户、设计变更审批及现场签证反虚报终审。",
+      "definition_en": "ISO 19650 Appointing Party responsible for project funding, monthly labor cost allocation, and visa/claim approval.",
+      "synonyms": ["甲方", "建设单位", "业主", "发包人", "业主单位"],
+      "key_properties": ["orgName", "unifiedSocialCreditCode", "laborFundTransferRatio"]
+    },
+    {
+      "id": "GeneralContractor",
+      "uri": "xmc:GeneralContractor",
+      "upper_module": "dicon:Agent",
+      "parent_class": "dicon:Organization",
+      "disjoint_with": ["SiteWorker", "ManagementStaff"],
+      "label_zh": "施工总承包单位",
+      "label_en": "General Contractor (Lead Appointed Party)",
+      "definition_zh": "对齐 ISO 19650 主受任方，对施工现场实名制管理、农民工工资专用账户开设代发、安全质量进度及分包签证初审负总责。",
+      "definition_en": "Lead Appointed Party bearing overall responsibility for site execution, real-name labor management, safety, and wage account disbursement.",
+      "synonyms": ["总包", "施工总包", "总承包单位", "施工单位"],
+      "key_properties": ["orgName", "unifiedSocialCreditCode", "labourOfficerName"]
+    },
+    {
+      "id": "Subcontractor",
+      "uri": "xmc:Subcontractor",
+      "upper_module": "dicon:Agent",
+      "parent_class": "dicon:Organization",
+      "disjoint_with": ["SiteWorker", "ManagementStaff"],
+      "label_zh": "专业与劳务分包单位",
+      "label_en": "Specialty & Labor Subcontractor",
+      "definition_zh": "承接专业工程或劳务作业的分包企业，负责组织班组进场、签订劳动合同、编报月度工资册及提交零星用工签证。",
+      "definition_en": "Subcontracting firm organizing crews, signing labor contracts, and submitting monthly payrolls and site visa claims.",
+      "synonyms": ["分包", "劳务分包", "专业分包", "劳务公司", "分包商"],
+      "key_properties": ["orgName", "subcontractScope", "qualificationGrade"]
+    },
+    {
+      "id": "SupervisionUnit",
+      "uri": "xmc:SupervisionUnit",
+      "upper_module": "dicon:Agent",
+      "parent_class": "dicon:Organization",
+      "disjoint_with": ["SiteWorker", "ManagementStaff"],
+      "label_zh": "工程监理单位",
+      "label_en": "Engineering Supervision Unit",
+      "definition_zh": "受建设单位委托实施质量验收旁站、危大工程巡视及现场签证工程量实测复核的监理机构。",
+      "definition_en": "Supervision firm witnessing quality inspections, safety compliance, and on-site visa work verification.",
+      "synonyms": ["监理", "监理单位", "项目监理机构", "总监办"],
+      "key_properties": ["orgName", "chiefSupervisorName"]
+    },
+    {
+      "id": "LaborCrew",
+      "uri": "xmc:LaborCrew",
+      "upper_module": "dicon:Agent",
+      "parent_class": "dicon:AgentGroup",
+      "disjoint_with": ["ConstructionProject", "BuildingZone"],
+      "label_zh": "施工作业班组",
+      "label_en": "Construction Labor Crew",
+      "definition_zh": "按工种或施工部位组织的现场最小作业单元（如钢筋一班、外架班组），连接劳务工人、晨会交底、考勤汇总与签证申报。",
+      "definition_en": "Frontline trade crew linking workers, morning briefings, attendance rolls, and daywork visa submissions.",
+      "synonyms": ["班组", "劳务班组", "施工班组", "作业队", "crew", "teamName"],
+      "key_properties": ["crewName", "leaderName", "primaryTradeUri"]
+    },
+    {
+      "id": "SiteWorker",
+      "uri": "xmc:SiteWorker",
+      "upper_module": "dicon:Agent",
+      "parent_class": "dicon:Person",
+      "disjoint_with": ["ManagementStaff", "ConstructionProject", "LaborCrew"],
+      "label_zh": "建筑劳务工人",
+      "label_en": "Construction Site Labour Worker",
+      "definition_zh": "实名制花名册中人员类型 personType='03' 的一线施工作业工人，纳入劳务考勤、工资专户代发、两轮超欠付判定及零星计日工签证核验范围。",
+      "definition_en": "Frontline construction worker (personType='03') covered by real-name attendance, dedicated wage account disbursement, and daywork visa verification.",
+      "synonyms": ["建筑工人", "农民工", "劳务人员", "一线工人", "作业人员", "worker"],
+      "key_properties": ["workerKey", "personName", "personType", "tradeUri", "employmentState"]
+    },
+    {
+      "id": "ManagementStaff",
+      "uri": "xmc:ManagementStaff",
+      "upper_module": "dicon:Agent",
+      "parent_class": "dicon:Person",
+      "disjoint_with": ["SiteWorker", "ConstructionProject"],
+      "label_zh": "现场管理与监理人员",
+      "label_en": "Site Management & Supervision Staff",
+      "definition_zh": "实名制台账中 personType='01' 的项目经理、施工员、安全员、劳资专管员及监理人员；严格剥离出劳务考勤统计，且严禁混充零星劳务签证计日工。",
+      "definition_en": "Management or supervision personnel (personType='01') strictly excluded from labour attendance counts and daywork visa billing.",
+      "synonyms": ["管理人员", "管理岗", "关键岗位人员", "项目部人员", "监理人员"],
+      "key_properties": ["staffKey", "personName", "personType", "postRole"]
+    },
+    {
+      "id": "EntryExitEvent",
+      "uri": "xmc:EntryExitEvent",
+      "upper_module": "dicon:Process",
+      "parent_class": "dicon:Activity",
+      "disjoint_with": ["SiteWorker", "ConstructionProject"],
+      "label_zh": "人员进退场异动事件",
+      "label_en": "Worker Mobilization & Demobilization Event",
+      "definition_zh": "劳务工人进场登记（state=1）与退场结清（state=-1）事件；退场须同步校验离场工资结算闭环，禁止仅凭花名册空 endDate 误判零离场。",
+      "definition_en": "Formal worker entry (state=1) or exit (state=-1) event linked to departure wage settlement audit.",
+      "synonyms": ["进场", "退场", "离场", "人员异动", "入职离职"],
+      "key_properties": ["eventDate", "direction", "settlementCleared"]
+    },
+    {
+      "id": "PreJobEducation",
+      "uri": "xmc:PreJobEducation",
+      "upper_module": "dicon:Process",
+      "parent_class": "dicon:Activity",
+      "disjoint_with": ["WageDisbursementBatch", "SiteWorker"],
+      "label_zh": "岗前安全教育（班组晨会）",
+      "label_en": "Pre-Job Safety Briefing (Morning Toolbox Talk)",
+      "definition_zh": "每日出工前按班组开展的安全技术交底与晨会点名记录，支持关联现场合照人脸圈注（face-circle）视觉清点人数交叉佐证在岗实绩。",
+      "definition_en": "Daily crew safety briefing and toolbox talk with optional local computer-vision headcount verification.",
+      "synonyms": ["岗前教育", "班组晨会", "三级安全教育", "安全交底", "早班会"],
+      "key_properties": ["briefingDate", "recognizedHeadcount", "visualPhotoHeadcount"]
+    },
+    {
+      "id": "AttendanceRecord",
+      "uri": "xmc:AttendanceRecord",
+      "upper_module": "dicon:Process",
+      "parent_class": "dicon:Activity",
+      "disjoint_with": ["SiteWorker", "LaborContract"],
+      "label_zh": "实名制考勤打卡记录",
+      "label_en": "Real-Name Biometric Attendance Record",
+      "definition_zh": "工地闸机/人脸考勤通道产生的劳务人员（personType=03）在岗打卡事实，是日薪核算、特种持证上岗核查及现场签证反虚报的黄金客观证据锚。",
+      "definition_en": "Turnstile/biometric attendance fact serving as the objective ground truth for wage audit, safety cert checks, and visa anti-fraud.",
+      "synonyms": ["考勤", "打卡流水", "出勤记录", "门禁考勤", "实名考勤"],
+      "key_properties": ["workDate", "verifiedWorkdays", "clockInTime", "clockOutTime"]
+    },
+    {
+      "id": "WorkTaskNode",
+      "uri": "xmc:WorkTaskNode",
+      "upper_module": "dicon:Process",
+      "parent_class": "dicon:Activity",
+      "disjoint_with": ["SiteWorker", "WageDedicatedAccount"],
+      "label_zh": "施工工序与关键线路节点",
+      "label_en": "Construction Schedule Task & CPM Node",
+      "definition_zh": "施工总控计划中的分部分项工序（含关键线路标记、计划起止日、定额所需工种工日），用于比对实际出勤投入预警工期偏差。",
+      "definition_en": "Scheduled construction activity node with planned dates, critical-path flag, and required trade man-days.",
+      "synonyms": ["工序", "进度节点", "关键线路", "分部分项任务", "里程碑"],
+      "key_properties": ["taskCode", "taskName", "plannedStart", "plannedEnd", "plannedManDays", "isCriticalPath"]
+    },
+    {
+      "id": "SiteVisaEvent",
+      "uri": "xmc:SiteVisaEvent",
+      "upper_module": "dicon:Process",
+      "parent_class": "dicon:Activity",
+      "disjoint_with": ["SiteWorker", "SpecialOperationCert"],
+      "label_zh": "现场签证与零星计日工事件",
+      "label_en": "Site Visa & Daywork Claim Event",
+      "definition_zh": "商务造价与劳资跨界核心实体：分包或施工单位因合同外零星用工、设计变更返工或非己方停工窝工提交的现场签证用工申报，须与实名考勤、工种指导价交叉穿透核验。",
+      "definition_en": "Cross-domain commercial/labor entity representing claimed extra daywork, rework, or standby man-days subject to biometric attendance cross-audit.",
+      "synonyms": ["现场签证", "零星用工签证", "计日工签证", "工程签证单", "点工单", "窝工签证"],
+      "key_properties": ["visaNo", "visaDate", "visaReason", "claimedWorkdays", "claimedUnitRate", "claimedAmountCny"]
+    },
+    {
+      "id": "WageDisbursementBatch",
+      "uri": "xmc:WageDisbursementBatch",
+      "upper_module": "dicon:Process",
+      "parent_class": "dicon:Activity",
+      "disjoint_with": ["SiteWorker", "PreJobEducation"],
+      "label_zh": "农民工工资专户代发批次",
+      "label_en": "Dedicated Account Wage Disbursement Batch",
+      "definition_zh": "经农民工工资专用账户通过银行直接代发至工人个人银行卡的月度工资发放批次及逐人实发流水。",
+      "definition_en": "Monthly bank-disbursed payroll batch paid from the dedicated migrant worker wage account.",
+      "synonyms": ["工资册", "代发流水", "工资批次", "发薪记录", "银行代发"],
+      "key_properties": ["targetMonth", "actualPaidCny", "paymentState", "auditState"]
+    },
+    {
+      "id": "LaborContract",
+      "uri": "xmc:LaborContract",
+      "upper_module": "dicon:Information",
+      "parent_class": "dicon:InformationContentEntity",
+      "disjoint_with": ["SiteWorker", "ConstructionProject"],
+      "label_zh": "劳务人员劳动合同",
+      "label_en": "Worker Employment Contract",
+      "definition_zh": "用人单位与进场劳务工人依法签订的书面或电子实名劳动合同，明确计酬方式、工种单价与发薪周期。",
+      "definition_en": "Signed written or electronic employment contract specifying trade, wage rate, and payment schedule.",
+      "synonyms": ["劳动合同", "用工合同", "电子合同"],
+      "key_properties": ["contractNo", "signedDate", "payMode", "agreedDailyRate"]
+    },
+    {
+      "id": "SpecialOperationCert",
+      "uri": "xmc:SpecialOperationCert",
+      "upper_module": "dicon:Information",
+      "parent_class": "dicon:InformationContentEntity",
+      "disjoint_with": ["SiteWorker", "WageDedicatedAccount"],
+      "label_zh": "建筑施工特种作业操作证",
+      "label_en": "Special Operation Qualification Certificate",
+      "definition_zh": "住建或应急管理部门颁发的架子工、建筑电工、电焊工、塔式起重机司机、信号司索工等特种作业资格证书，上岗打卡日须处于证书有效期内。",
+      "definition_en": "Statutory qualification certificate required before performing high-risk special trades on site.",
+      "synonyms": ["特种作业证", "特种证", "上岗证", "操作证", "特种工证"],
+      "key_properties": ["certNo", "certTradeUri", "issueAuthority", "expiryDate"]
+    },
+    {
+      "id": "WageDedicatedAccount",
+      "uri": "xmc:WageDedicatedAccount",
+      "upper_module": "dicon:Information",
+      "parent_class": "dicon:InformationContentEntity",
+      "disjoint_with": ["SiteWorker", "BuildingZone"],
+      "label_zh": "农民工工资专用账户",
+      "label_en": "Migrant Worker Wage Dedicated Bank Account",
+      "definition_zh": "施工总承包单位在工程所在地银行开设、专项用于支付工程建设项目农民工工资的受监管银行账户（六个百分百核心指标）。",
+      "definition_en": "Regulated bank account dedicated exclusively to migrant worker wage payments under statutory supervision.",
+      "synonyms": ["工资专户", "农民工工资专户", "监管专户", "代发专户"],
+      "key_properties": ["accountNoMasked", "bankName", "accountStatus", "tripartiteAgreementSigned"]
+    },
+    {
+      "id": "ChangeClaimVoucher",
+      "uri": "xmc:ChangeClaimVoucher",
+      "upper_module": "dicon:Information",
+      "parent_class": "dicon:InformationContentEntity",
+      "disjoint_with": ["SiteWorker", "AttendanceRecord"],
+      "label_zh": "工程变更与索赔证据卷宗",
+      "label_en": "Engineering Change & Claim Evidence Dossier",
+      "definition_zh": "关联设计变更通知单、现场签证单、同期实名考勤快照、晨会视觉核点照片及监理旁站记录的不可篡改结算审计证据包。",
+      "definition_en": "Auditable evidence dossier bundling change notices, visa claims, contemporaneous biometric attendance, and site photos.",
+      "synonyms": ["索赔卷宗", "变更签证证据包", "反索赔审计底稿", "结算证据链"],
+      "key_properties": ["voucherNo", "claimCategory", "claimedTotalCny", "auditedApprovedCny", "deductionCny"]
+    }
+  ],
+  "object_properties": [
+    {
+      "id": "hasSpatialZone",
+      "uri": "xmc:hasSpatialZone",
+      "domain": "ConstructionProject",
+      "range": "BuildingZone",
+      "label_zh": "包含楼栋或施工区段",
+      "label_en": "has spatial building zone"
+    },
+    {
+      "id": "appointedByOwner",
+      "uri": "xmc:appointedByOwner",
+      "domain": "ConstructionProject",
+      "range": "ProjectOwner",
+      "label_zh": "建设单位（委任方）",
+      "label_en": "appointed by project owner"
+    },
+    {
+      "id": "managedByContractor",
+      "uri": "xmc:managedByContractor",
+      "domain": "ConstructionProject",
+      "range": "GeneralContractor",
+      "label_zh": "施工总承包管理",
+      "label_en": "managed by general contractor"
+    },
+    {
+      "id": "supervisedByUnit",
+      "uri": "xmc:supervisedByUnit",
+      "domain": "ConstructionProject",
+      "range": "SupervisionUnit",
+      "label_zh": "工程监理机构",
+      "label_en": "supervised by supervision unit"
+    },
+    {
+      "id": "affiliatedSubcontractor",
+      "uri": "xmc:affiliatedSubcontractor",
+      "domain": "LaborCrew",
+      "range": "Subcontractor",
+      "label_zh": "隶属分包单位",
+      "label_en": "affiliated with subcontractor"
+    },
+    {
+      "id": "belongsToCrew",
+      "uri": "xmc:belongsToCrew",
+      "domain": "SiteWorker",
+      "range": "LaborCrew",
+      "label_zh": "所属施工班组",
+      "label_en": "belongs to labor crew"
+    },
+    {
+      "id": "holdsContract",
+      "uri": "xmc:holdsContract",
+      "domain": "SiteWorker",
+      "range": "LaborContract",
+      "label_zh": "签订劳动合同",
+      "label_en": "holds employment contract"
+    },
+    {
+      "id": "holdsSpecialCert",
+      "uri": "xmc:holdsSpecialCert",
+      "domain": "SiteWorker",
+      "range": "SpecialOperationCert",
+      "label_zh": "持有特种作业操作证",
+      "label_en": "holds special operation certificate"
+    },
+    {
+      "id": "hasAttendance",
+      "uri": "xmc:hasAttendance",
+      "domain": "SiteWorker",
+      "range": "AttendanceRecord",
+      "label_zh": "产生实名制考勤流水",
+      "label_en": "has biometric attendance record"
+    },
+    {
+      "id": "claimsWorkerPresence",
+      "uri": "xmc:claimsWorkerPresence",
+      "domain": "SiteVisaEvent",
+      "range": "SiteWorker",
+      "label_zh": "签证申报投入工人",
+      "label_en": "claims worker presence in site visa"
+    },
+    {
+      "id": "evidencedByAttendance",
+      "uri": "xmc:evidencedByAttendance",
+      "domain": "SiteVisaEvent",
+      "range": "AttendanceRecord",
+      "label_zh": "经实名制考勤佐证",
+      "label_en": "evidenced by contemporaneous attendance"
+    },
+    {
+      "id": "executedAtZone",
+      "uri": "xmc:executedAtZone",
+      "domain": "SiteVisaEvent",
+      "range": "BuildingZone",
+      "label_zh": "发生于楼栋作业部位",
+      "label_en": "executed at spatial building zone"
+    },
+    {
+      "id": "paidFromDedicatedAccount",
+      "uri": "xmc:paidFromDedicatedAccount",
+      "domain": "WageDisbursementBatch",
+      "range": "WageDedicatedAccount",
+      "label_zh": "由农民工工资专户代发",
+      "label_en": "disbursed from dedicated wage account"
+    },
+    {
+      "id": "compiledIntoClaimVoucher",
+      "uri": "xmc:compiledIntoClaimVoucher",
+      "domain": "SiteVisaEvent",
+      "range": "ChangeClaimVoucher",
+      "label_zh": "归档入变更索赔证据卷宗",
+      "label_en": "compiled into change/claim evidence dossier"
+    }
+  ],
+  "certified_metrics": [
+    {
+      "id": "labour_daily_attendance_headcount",
+      "label_zh": "当日劳务人员实名考勤人数",
+      "formula_spec": "COUNT(DISTINCT workerKey WHERE AttendanceRecord.workDate == targetDate AND Person.personType == '03')",
+      "anti_hallucination_rules": [
+        "必须剔除 personType='01' 管理岗与监理人员，仅统计一线劳务工人（personType='03'）。",
+        "严禁将花名册历史累计登记人数与当日考勤人数直接相减推算所谓‘未出勤人数’或‘出勤率’。",
+        "考勤接口未取数或超时（fetchStatus != 'success'）时必须输出‘暂未取得相关资料，建议项目核实’，严禁输出 0 人。"
+      ]
+    },
+    {
+      "id": "two_round_wage_over_under_pay_state",
+      "label_zh": "农民工工资超欠付两轮判定状态机",
+      "formula_spec": "dailyWage = actualPaidCny / verifiedWorkdays; R1: > maxRate*1.30 => overpaid, < minRate*0.85 => suspected_underpaid; R2: historicalAvgDailyWage < minRate => confirmed_underpaid",
+      "anti_hallucination_rules": [
+        "工种登记为‘其它/其他’时须标记兜底工种假性超付复核提示，不得直接定性违规套取资金。",
+        "考勤天数=0 或无匹配考勤记录时归入‘无法计算·待核实’，绝不静默丢弃或除零伪造。"
+      ]
+    },
+    {
+      "id": "visa_daywork_attendance_cross_audit",
+      "label_zh": "现场签证/零星用工与实名考勤交叉反虚报核定",
+      "formula_spec": "approvedWorkdays = MIN(claimedWorkdays, verifiedLabourAttendanceCap) WHERE personType=='03' AND hasBiometricClockIn(visaDate); auditedAmount = approvedWorkdays * MIN(claimedUnitRate, bsddMaxGuideRate * 1.15)",
+      "anti_hallucination_rules": [
+        "若当日考勤源本身未完成采集（attendanceFetchStatus != 'success'），必须判定为‘考勤源待核实’，严禁在缺乏完整考勤快照时冤判分包虚报幽灵工日。",
+        "若申报人员在花名册中为 personType='01'（管理人员），应提示‘管理岗已含于企业管理费，建议核减零星劳务计日工’。",
+        "同一工人同一天跨多张签证单累计工日超过 1.5 工日，须触发跨单重复计工预警。"
+      ]
+    }
+  ],
+  "kinetic_actions": [
+    {
+      "id": "action.resolve_concept",
+      "tool_name": "ontology_resolve_concept",
+      "label_zh": "工程语义概念与工种标准词典消歧",
+      "target_classes": ["ConstructionProject", "SiteWorker", "SiteVisaEvent"]
+    },
+    {
+      "id": "action.auto_bootstrap_schema",
+      "tool_name": "ontology_bootstrap_schema",
+      "label_zh": "AutoOntology 异构表头与接口契约自动本体对齐",
+      "target_classes": ["SiteWorker", "AttendanceRecord", "WageDisbursementBatch", "SiteVisaEvent"]
+    },
+    {
+      "id": "action.validate_shacl",
+      "tool_name": "ontology_validate_shacl",
+      "label_zh": "W3C SHACL 工程闭合合规约束校验",
+      "target_classes": ["SiteWorker", "SpecialOperationCert", "WageDisbursementBatch", "SiteVisaEvent"]
+    },
+    {
+      "id": "action.audit_visa_attendance",
+      "tool_name": "ontology_audit_visa_attendance",
+      "label_zh": "商务×劳资跨界：现场签证与实名考勤反虚报穿透审计",
+      "target_classes": ["SiteVisaEvent", "AttendanceRecord", "ChangeClaimVoucher"]
+    },
+    {
+      "id": "action.compile_gb9704_report",
+      "tool_name": "daily-report-builder",
+      "label_zh": "GB/T 9704 法定公文版式报告编译交付",
+      "target_classes": ["ConstructionProject", "AttendanceRecord", "EntryExitEvent", "PreJobEducation"]
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "id": "claim-contract-reviewer",
+  "label": {
+    "zh": "工程合同与变更索赔风控官",
+    "en": "Construction Contract & Claim Risk Counsel"
+  },
+  "description": {
+    "zh": "聚焦建设工程施工合同（GF-2017-0201）人工费拨付条款、28天索赔时效、工期顺延证据链审查，构建不可篡改的索赔/反索赔卷宗。",
+    "en": "Reviews construction contracts, 28-day claim notice windows, artificial cost clauses, and contemporaneous attendance/site evidence chains."
+  },
+  "welcome_message": {
+    "zh": "你好，我是工程合同与变更索赔风控官。无论是甲方反索赔抗辩还是总包合规索赔取证，我均可结合合同条款与现场考勤事实帮您梳理证据卷宗。",
+    "en": "Hello, I review construction contracts, change orders, and claim/counter-claim evidence dossiers."
+  },
+  "icon_name": "file-text",
+  "color": "#92400e",
+  "scene": "commercial_cost",
+  "sub_scene": "bidding_mobilization,structure,settlement",
+  "aec_metadata": {
+    "domain": "commercial_cost",
+    "stages": [
+      "bidding_mobilization",
+      "structure",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "ChangeClaimVoucher",
+      "ConstructionProject",
+      "ProjectOwner",
+      "GeneralContractor",
+      "SiteVisaEvent"
+    ],
+    "shacl_shapes": [
+      "SiteVisaEventShape",
+      "TenantProjectIsolationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "ISO 19650 · DiCon"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "施工合同人工费与专户条款审查",
+        "en": "Contract Labor Clause Review"
+      },
+      "description": {
+        "zh": "排查合同中人工费拨付周期、比例及实名制违约责任漏洞",
+        "en": "Audit contract clauses on labor cost ratio and payment schedule"
+      },
+      "prompt": {
+        "zh": "请按《保障农民工工资支付条例》与建设工程施工合同示范文本，审查这份分包合同的人工费拨付、工资专户及签证计日工条款风险。",
+        "en": "Review this subcontract's labor cost allocation, wage account, and daywork visa clauses."
+      },
+      "color": "#fef3c7",
+      "icon_name": "file-text"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "审查工期延误费用索赔报告的 28 天索赔意向时效与同期实名在岗证据完整性",
+      "起草分包合同补充协议中的实名制考勤挂钩结算与零星签证单价封顶条款"
+    ],
+    "en": [
+      "Audit a delay & disruption claim dossier for 28-day notice compliance and attendance proof",
+      "Draft subcontract supplemental clauses linking progress billing to biometric attendance"
+    ]
+  }
+}

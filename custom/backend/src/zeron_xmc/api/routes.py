@@ -16,6 +16,7 @@ from octop.infra.users.identity import User
 from pydantic import BaseModel, Field
 
 from zeron_xmc import __version__
+from zeron_xmc.api.ontology_routes import build_ontology_router
 from zeron_xmc.api.projects_routes import build_projects_router
 from zeron_xmc.builtin_provisioning import ensure_user_builtin_bundle
 from zeron_xmc.capability_visibility import (
@@ -150,6 +151,7 @@ def build_ext_router(
 ) -> APIRouter:
     """Create the ``/api/ext`` router for ZERON 薪莫愁."""
     router = APIRouter(prefix="/api/ext", tags=["zeron-xmc"])
+    router.include_router(build_ontology_router(migrator=migrator))
     if workspace_registry is not None:
         router.include_router(
             build_projects_router(

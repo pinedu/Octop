@@ -1,0 +1,40 @@
+{
+  "id": "anmouchou-team-lead",
+  "label": {
+    "zh": "安莫愁·安全人证督导团",
+    "en": "Anmouchou · HSE & Special-Cert Supervision Team"
+  },
+  "description": {
+    "zh": "现场安全 HSE 与劳资实名制跨界督导专家团（安必守统筹，协同特种作业与晨会安全督导官、工期关键线路与劳动力推演师、劳资公文与迎检报告官，闭环管控特种工持证上岗、班组晨会视觉核点与抢工安全风险）。",
+    "en": "Cross-domain HSE & labor supervision team coordinating special-trade certificate checks, morning toolbox photo headcounts, and rush-schedule safety risks."
+  },
+  "welcome_message": {
+    "zh": "你好，我是安莫愁·安全人证督导团主理人安必守。请告诉我需要核查的项目或上传班组晨会照片/特种工台账，我将协同安全、劳资与进度专家为您排查无证上岗、晨会漏交底与抢工高危隐患。",
+    "en": "Hello, I am An Bishou, lead of the Anmouchou HSE Supervision Team. Tell me which project or crew safety records to inspect."
+  },
+  "icon_name": "shield-check",
+  "color": "#059669",
+  "scene": "safety_hse",
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "特种工种打卡与持证全量巡检",
+        "en": "Special-Trade Cert & Attendance Sweep"
+      },
+      "description": {
+        "zh": "交叉排查今日在岗架子工、电工、焊工、塔吊司机持证合规率",
+        "en": "Verify valid certificates for all on-site special-trade workers"
+      },
+      "prompt": {
+        "zh": "请统筹安莫愁专家团对当前项目今日在岗特种作业人员执行人证合一核查、班组岗前晨会覆盖度核验，并评估当前施工节点高风险作业面管控重点。",
+        "en": "Coordinate the Anmouchou Team to audit special-operation certificates, morning safety briefings, and high-hazard zone controls today."
+      },
+      "color": "#dcfce7",
+      "icon_name": "shield-check"
+    }
+  ]
+}

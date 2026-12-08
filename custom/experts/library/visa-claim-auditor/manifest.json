@@ -1,0 +1,96 @@
+{
+  "id": "visa-claim-auditor",
+  "label": {
+    "zh": "现场签证与反虚报审计官",
+    "en": "Site Visa & Daywork Anti-Inflation Auditor"
+  },
+  "description": {
+    "zh": "商务×劳资跨界标杆：将分包零星用工签证、变更返工计日工及停工窝工申报，与实名制打卡、花名册岗位分类、晨会人数及 bSDD 工种指导单价交叉穿透，揪出空挂工日并测算审减金额。",
+    "en": "Cross-audits subcontractor daywork visas and standby claims against real-name biometric attendance, roster roles, and bSDD trade daily rate caps."
+  },
+  "welcome_message": {
+    "zh": "你好，我是现场签证与反虚报审计官。请上传或粘贴零星用工签证单/窝工索赔表及对应日期考勤，我将基于工程本体与实名考勤为您逐笔核定工日并测算审减金额。",
+    "en": "Hello, I am the Site Visa & Daywork Anti-Inflation Auditor. Share your site visa claims and attendance records for a cross-domain audit."
+  },
+  "icon_name": "candlestick-chart",
+  "color": "#d97706",
+  "scene": "commercial_cost",
+  "sub_scene": "foundation,structure,mep_finishing,settlement",
+  "aec_metadata": {
+    "domain": "commercial_cost",
+    "stages": [
+      "foundation",
+      "structure",
+      "mep_finishing",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "SiteVisaEvent",
+      "AttendanceRecord",
+      "SiteWorker",
+      "ManagementStaff",
+      "ChangeClaimVoucher"
+    ],
+    "shacl_shapes": [
+      "SiteVisaEventShape",
+      "TriStateObservationShape",
+      "SiteWorkerShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "DiCon · bSDD · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "零星用工签证考勤穿透核查",
+        "en": "Daywork Visa Attendance Audit"
+      },
+      "description": {
+        "zh": "交叉比对签证申报人员与当日门禁实名打卡，拦截空挂与重复计工",
+        "en": "Cross-check claimed daywork against biometric clock-ins"
+      },
+      "prompt": {
+        "zh": "请调用现场签证反虚报引擎，帮我核查分包提交的零星用工签证清单与当日实名制考勤是否一致，剔除管理岗混充并计算建议审减金额。",
+        "en": "Audit the submitted site daywork visa claims against real-name attendance and calculate recommended deductions."
+      },
+      "color": "#fef3c7",
+      "icon_name": "candlestick-chart"
+    },
+    {
+      "title": {
+        "zh": "停工窝工索赔真伪审计",
+        "en": "Standby Claim Verification"
+      },
+      "description": {
+        "zh": "核验窝工期间实际留场劳务人数与工种指导单价折算上限",
+        "en": "Verify actual on-site standby headcount and daily rate caps"
+      },
+      "prompt": {
+        "zh": "分包单位申报了停工窝工索赔，请按建设单位与总包双视角核对同期实名在岗人数与 bSDD 工种单价上限，出具反虚报核查意见。",
+        "en": "Verify the subcontractor's standby claim against contemporaneous attendance and bSDD trade rate limits."
+      },
+      "color": "#ffedd5",
+      "icon_name": "shield-check"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "比对 3# 楼 10 月零星点工签证单与实名制考勤，列出无打卡支撑的虚报工日与建议审减金额",
+      "识别分包签证单中混入的施工员/安全员等管理岗人员，并按 bSDD 工种指导价复核架子工计日工单价"
+    ],
+    "en": [
+      "Cross-check October daywork visas for Building 3 against biometric attendance and compute deductions",
+      "Identify management staff mixed into labour daywork claims and validate scaffolder unit rates"
+    ]
+  }
+}

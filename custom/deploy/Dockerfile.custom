@@ -221,10 +221,10 @@ assert 'zeron_xmc' in eps, f'missing zeron_xmc entry point: {eps}'; \
 assert importlib.util.find_spec('fitz') is None and importlib.util.find_spec('pymupdf') is None, 'AGPL pymupdf/fitz must NOT be installed'; \
 idx = pathlib.Path(octop.__file__).resolve().parent / 'dashboard' / 'index.html'; \
 assert idx.is_file() and 'ZERON 薪莫愁' in idx.read_text(encoding='utf-8'), f'custom dashboard missing at {idx}'; \
-missing_plugins = [pid for pid in ('daily-report-builder', 'face-circle', 'month-report-builder', 'wage-pay-judge', 'weekly-report-builder') if not (pathlib.Path('/opt/zeron-xmc/bundled-plugins') / pid / 'plugin.yaml').is_file()]; \
+missing_plugins = [pid for pid in ('daily-report-builder', 'face-circle', 'month-report-builder', 'site-visa-claim-audit', 'wage-pay-judge', 'weekly-report-builder', 'zeron-ontology-mcp') if not (pathlib.Path('/opt/zeron-xmc/bundled-plugins') / pid / 'plugin.yaml').is_file()]; \
 assert not missing_plugins, f'missing bundled plugins: {missing_plugins}'; \
 assert (pathlib.Path('/opt/zeron-xmc/bundled-plugins/face-circle/skills/face-circle/assets/yunet.onnx')).is_file(), 'missing yunet.onnx'; \
-missing_experts = [eid for eid in ('xinmouchou-team-lead', 'tong-bida', 'cheng-mingbiao', 'shi-daka', 'qian-faquan') if not (pathlib.Path('/opt/zeron-xmc/bundled-experts/library') / eid / 'manifest.json').is_file()]; \
+missing_experts = [eid for eid in ('xinmouchou-team-lead', 'suanmouchou-team-lead', 'anmouchou-team-lead', 'jinmouchou-team-lead', 'tong-bida', 'cheng-mingbiao', 'shi-daka', 'qian-faquan', 'visa-claim-auditor', 'site-chief-digital-engineer') if not (pathlib.Path('/opt/zeron-xmc/bundled-experts/library') / eid / 'manifest.json').is_file()]; \
 assert not missing_experts, f'missing bundled experts: {missing_experts}'; \
 print('Verified ZERON 薪莫愁 extension, built-in plugins, expert team, and non-AGPL runtime deps.')"
 

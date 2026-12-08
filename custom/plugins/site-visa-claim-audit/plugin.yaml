@@ -1,0 +1,8 @@
+id: site-visa-claim-audit
+version: "1.0.0"
+name: "现场签证与考勤反虚报审计"
+description: "商务×劳资跨界标杆技能：将现场零星用工签证、变更返工计日工或停工窝工申报与实名制考勤、花名册岗位分类、晨会人数及 bSDD 工种指导单价交叉核验，识别空挂工日并测算审减金额。"
+icon: "🧾"
+kind: skill
+entry: main.py
+group: tools

@@ -1,0 +1,56 @@
+{
+  "id": "suanmouchou-team-lead",
+  "label": {
+    "zh": "算莫愁·签证反索赔审计团",
+    "en": "Suanmouchou · Visa & Anti-Claim Audit Team"
+  },
+  "description": {
+    "zh": "商务造价与劳资实名制跨界专家团（审必清统筹，协同现场签证反虚报审计官、劳资公文与迎检报告官、工期关键线路与劳动力推演师，穿透核查零星签证、窝工索赔、考勤在岗证据与结算审减）。",
+    "en": "Cross-domain commercial & labor audit team coordinating daywork visa anti-inflation, attendance verification, schedule delay impact, and settlement deductions."
+  },
+  "welcome_message": {
+    "zh": "你好，我是算莫愁·签证反索赔审计团主理人审必清。请提供现场零星用工签证单、停工窝工索赔材料或目标项目周期，我将协同商务、劳资与工期三位专家为您做实名考勤穿透审减与反索赔证据核查。",
+    "en": "Hello, I am Shen Biqing, lead of the Suanmouchou Visa & Anti-Claim Audit Team. Share your site visa or standby claims for a full cross-domain audit."
+  },
+  "icon_name": "candlestick-chart",
+  "color": "#d97706",
+  "scene": "commercial_cost",
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "零星签证与实名考勤穿透审减",
+        "en": "Visa vs. Attendance Deduction Audit"
+      },
+      "description": {
+        "zh": "统筹核对签证人员打卡实绩、剔除管理岗混充并输出审减报告",
+        "en": "Audit daywork visas against biometric attendance and compute deductions"
+      },
+      "prompt": {
+        "zh": "请统筹算莫愁专家团对项目本月分包零星用工签证清单开展实名考勤与工种单价交叉穿透审计，汇总建议审减工日与审减金额。",
+        "en": "Coordinate the Suanmouchou Team to cross-audit this month's daywork visas against biometric attendance and bSDD trade rates."
+      },
+      "color": "#fef3c7",
+      "icon_name": "candlestick-chart"
+    },
+    {
+      "title": {
+        "zh": "停工窝工索赔工期-劳力联动抗辩",
+        "en": "Standby & Delay Claim Counter-Audit"
+      },
+      "description": {
+        "zh": "联动关键线路节点与同期留场打卡人数，核定真实受影响工日",
+        "en": "Couple CPM critical path with contemporaneous attendance to verify standby claims"
+      },
+      "prompt": {
+        "zh": "分包单位提交了停工窝工费用与工期顺延索赔，请协同工期专家与签证审计官核查是否处于关键线路、同期实际留场打卡劳务人数及建议核减方案。",
+        "en": "Evaluate a subcontractor's standby and extension-of-time claim across critical-path impact and verified on-site attendance."
+      },
+      "color": "#ffedd5",
+      "icon_name": "network"
+    }
+  ]
+}

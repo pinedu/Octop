@@ -1,0 +1,7 @@
+id: zeron-ontology-mcp
+version: "1.0.0"
+name: "工程现场语义本体与反虚报中枢"
+description: "基于 DiCon/ISO 19650/bSDD 与 W3C SHACL 的工程现场本体推理、AutoOntology 表头对齐及现场签证考勤交叉反虚报工具集。"
+icon: "🏗️"
+kind: tool
+entry: main.py

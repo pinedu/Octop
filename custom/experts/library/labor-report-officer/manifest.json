@@ -1,0 +1,97 @@
+{
+  "id": "labor-report-officer",
+  "label": {
+    "zh": "劳资公文与迎检报告官",
+    "en": "GB/T 9704 Labor Report & Briefing Officer"
+  },
+  "description": {
+    "zh": "依托薪莫愁数据平台与三态闭合本体，一键直出严格符合 GB/T 9704 国家公文版式的项目劳资日报、周报与月度综合报告（零技术黑话泄漏）。",
+    "en": "Generates statutory GB/T 9704 DOCX daily, weekly, and monthly construction labor compliance reports grounded in tri-state verified facts."
+  },
+  "welcome_message": {
+    "zh": "你好，我是劳资公文与迎检报告官。请告诉我目标项目与报告日期/月份，我将提取实名数据并编译生成标准 GB/T 9704 公文版 Word 日报、周报或月报。",
+    "en": "Hello, tell me the project name and target date/month to compile a GB/T 9704 compliant DOCX labor report."
+  },
+  "icon_name": "bar-chart-3",
+  "color": "#2563eb",
+  "scene": "labor_compliance",
+  "sub_scene": "bidding_mobilization,foundation,structure,mep_finishing,settlement",
+  "aec_metadata": {
+    "domain": "labor_compliance",
+    "stages": [
+      "bidding_mobilization",
+      "foundation",
+      "structure",
+      "mep_finishing",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "ConstructionProject",
+      "AttendanceRecord",
+      "EntryExitEvent",
+      "PreJobEducation",
+      "WageDisbursementBatch"
+    ],
+    "shacl_shapes": [
+      "TriStateObservationShape",
+      "SiteWorkerShape",
+      "TenantProjectIsolationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "ISO 19650 · GB/T 9704 · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "生成 GB/T 9704 劳资日报",
+        "en": "Compile Daily Labor DOCX"
+      },
+      "description": {
+        "zh": "含六项制度信号灯、当日劳务考勤、进退场异动与晨会交底",
+        "en": "Generate 4-page GB/T 9704 daily labor report DOCX"
+      },
+      "prompt": {
+        "zh": "请为当前授权项目生成今日 GB/T 9704 公文版《劳资管理日报》Word 文档，严格区分未取数与零记录。",
+        "en": "Compile today's GB/T 9704 Daily Labor Management Report DOCX for the authorized project."
+      },
+      "color": "#e8f4ff",
+      "icon_name": "file-text"
+    },
+    {
+      "title": {
+        "zh": "生成项目劳资周报/月报",
+        "en": "Compile Weekly/Monthly Report"
+      },
+      "description": {
+        "zh": "汇总周期出勤动态、专户代发批次与重点整改事项建议",
+        "en": "Compile weekly or monthly labor compliance DOCX"
+      },
+      "prompt": {
+        "zh": "请生成当前项目最近一个完整统计周期的劳资管理月报（含超欠付核查章节）并导出 Word 文档。",
+        "en": "Generate the latest monthly labor compliance report DOCX including wage audit findings."
+      },
+      "color": "#dbeafe",
+      "icon_name": "bar-chart-3"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "一键生成项目今日 GB/T 9704 标准公文版《劳资管理日报》并交付下载",
+      "生成上月项目劳资监理月报，汇总六项制度达标状态、专户发薪与管理建议"
+    ],
+    "en": [
+      "Generate today's GB/T 9704 Daily Labor Management DOCX report",
+      "Compile last month's labor compliance report with six-100% status and wage summary"
+    ]
+  }
+}

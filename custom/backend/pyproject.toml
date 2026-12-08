@@ -22,6 +22,7 @@ packages = ["src/zeron_xmc"]
 include = [
     "src/zeron_xmc/**/*.py",
     "src/zeron_xmc/**/*.sql",
+    "src/zeron_xmc/**/*.json",
 ]
 
 [tool.ruff]

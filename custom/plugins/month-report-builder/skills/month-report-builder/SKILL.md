@@ -23,7 +23,7 @@ metadata:
 在已预装 Python 依赖和中文字体的固定执行环境中运行（不在交付流程临时 pip/apt 安装）：
 
 ```sh
-python /opt/skills/month-report-builder/scripts/build_full_report.py \
+python skills/month-report-builder/scripts/build_full_report.py \
   --facts /work/facts.json --target 202609 --data /work --output /work/monthly.docx
 ```
 
@@ -31,7 +31,7 @@ python /opt/skills/month-report-builder/scripts/build_full_report.py \
 完全离线、不读取 MCP 凭据/旧 qxb_cache/QXB_ENGINE_JSON。不重采缺少的历史月份，
 全年表仅代表已提供月份；历史不足时第二轮保持待复核，不能坐实欠付。
 报告缺项保留【待填】及待补充清单，不能写成 0 或“无异常”。
-DOCX 生成后，通过平台原生文件产物发布工具发布真实文件，再返回可下载的报告链接。
+DOCX 生成后，按第九·五节做代码级结构校验即可（不需要也不应依赖本机桌面办公软件或 PDF 转图工具做视觉渲染目检，禁止向用户输出本机缺失渲染软件的内部技术提示），再通过平台原生文件产物发布工具发布真实文件并返回可下载的报告链接。
 
 事实输入契约见 `references/facts-v1.md`。工资判定规则不变；固定环境构建见仓库
 `runtime/month-report/Dockerfile`。必须同时安装 `wage-pay-judge >= 1.1.0`。
@@ -131,7 +131,7 @@ standard/zhongyi 文件源、db HTTP 接口源、custom 自定义适配器已全
 skill 的 references/ 参考文档不受影响。
 
 `make_datasource(source, data, config)` 仅一个分支：
-- **qxb（唯一）**：`QxbMcpDataSource`（`wage-pay-judge/scripts/datasource_qxb.py`）经 **streamable HTTP MCP**（标准库 JSON-RPC，无 SDK 依赖）从黔薪保平台取数。连接配置默认复用 WorkBuddy `mcp.json` 的 `qxb` server（url+token 不落第二处），可在 judge_config `qxb` 段覆盖（url/headers/page_size/timeout/mcp_json/server_key）。**12 类映射现状（2026-10-16 与 datasource 实现对齐）**：02/12 工资册→**主路径 `qxb_salary_detail_statistics`**（2026-10-16 老哥拍板：按分包×月份到人统计，subId 来源 `qxb_teams_list`；**实测当前返回恒空，自动回退**）→ 回退 `qxb_salary_details_list`（**该工具无月份参数**，上游对额外传入的 payMonth/month 静默忽略——全量翻页（按 total 硬拉+id 去重，勿信 hasMore）拉回后本地按 payMonth 筛，主键 personId，平台侧证件号脱敏）；statistics 连续 2 个月不可用则本运行内不再空试；03 考勤→**主路径 `qxb_attend_table` 月度矩阵**（2026-10-16 老哥拍板：按分包 subId 逐个查，attendDays 为平台口径，每 月仅 8 次调用；subId 来源 `qxb_teams_list`——subcontractors_list 故障不可用），**矩阵不可用时自动回退** `qxb_attendance_records_list` 打卡流水（projectId+begin+end，按 (personId,日) 去重计天）；2026-10-16 实测 attend_table 返回骨架但 attendDays 全 0（待平台修复，修复后自动走矩阵路径无需改码）；06 产值→`qxb_monthly_outputs_list`；花名册→`qxb_workers_list` → 降级 `qxb_contract_persons_list`（含工种/班组/合同/工保）→ 再降级工资册人员合成；08 投诉台账→`qxb_service_records_list`（2026-10-15 接上）；10 进退场结算→`qxb_settlements_list`（合同级，无工人名单）；11 次月考勤→kaoqin(次月) 现算；12 全年工资册→salary_details 全量 + 按月 join 考勤算 days（2026-10-16 修复，此前 days 恒 0 导致 3.1.4 空图）；04/05/07/09 平台无对应工具或权限不足（05 wage_accounts 需 all_projects）→ 自动【待填】进清单；**2026-10-19 平台新增两工具已接入**：`qxb_project_compliance_get`（合规快照：六项制度官方状态 met/warning/unmet、专户余额、保证金详情、在册/合同/离场人数——保证金/分账拨付/离场结算/专户余额由此自动出数，六项指标官方状态优先于本地推断）；`qxb_project_salary_attendance_summary`（月度工资考勤汇总：逐月 payAmount/attendPersonNum/payType，实测与明细对账精确一致，作第三重对账锚进 3.1.2）。**已知平台侧待修**（修好后本类无需改码自动生效）：workers_list/subcontractors_list/project_get 的 zod 校验（endDate null、state number）、exit_unsettled 404、salary_details/payrolls 的月份过滤失效（全量本地筛绕过）、salary_details 分页 hasMore 中段误报 False（已按 total 硬拉防御）、salary_detail_statistics 恒空、salary_files_list 需全量授权。`--data` 仅用于定位本地工种单价表（qxb 平台无单价接口）。
+- **qxb（唯一）**：`QxbMcpDataSource`（`wage-pay-judge/scripts/datasource_qxb.py`）经 **streamable HTTP MCP**（标准库 JSON-RPC，无 SDK 依赖）从黔薪保平台取数。连接配置默认优先读取当前用户工作区 `.zeron/qxb-mcp.json`（复用平台内置 `qxb` 连接器令牌，url+token 不落第二处），可在 judge_config `qxb` 段覆盖（url/headers/page_size/timeout/mcp_json/server_key）。**12 类映射现状（2026-10-16 与 datasource 实现对齐）**：02/12 工资册→**主路径 `qxb_salary_detail_statistics`**（2026-10-16 老哥拍板：按分包×月份到人统计，subId 来源 `qxb_teams_list`；**实测当前返回恒空，自动回退**）→ 回退 `qxb_salary_details_list`（**该工具无月份参数**，上游对额外传入的 payMonth/month 静默忽略——全量翻页（按 total 硬拉+id 去重，勿信 hasMore）拉回后本地按 payMonth 筛，主键 personId，平台侧证件号脱敏）；statistics 连续 2 个月不可用则本运行内不再空试；03 考勤→**主路径 `qxb_attend_table` 月度矩阵**（2026-10-16 老哥拍板：按分包 subId 逐个查，attendDays 为平台口径，每 月仅 8 次调用；subId 来源 `qxb_teams_list`——subcontractors_list 故障不可用），**矩阵不可用时自动回退** `qxb_attendance_records_list` 打卡流水（projectId+begin+end，按 (personId,日) 去重计天）；2026-10-16 实测 attend_table 返回骨架但 attendDays 全 0（待平台修复，修复后自动走矩阵路径无需改码）；06 产值→`qxb_monthly_outputs_list`；花名册→`qxb_workers_list` → 降级 `qxb_contract_persons_list`（含工种/班组/合同/工保）→ 再降级工资册人员合成；08 投诉台账→`qxb_service_records_list`（2026-10-15 接上）；10 进退场结算→`qxb_settlements_list`（合同级，无工人名单）；11 次月考勤→kaoqin(次月) 现算；12 全年工资册→salary_details 全量 + 按月 join 考勤算 days（2026-10-16 修复，此前 days 恒 0 导致 3.1.4 空图）；04/05/07/09 平台无对应工具或权限不足（05 wage_accounts 需 all_projects）→ 自动【待填】进清单；**2026-10-19 平台新增两工具已接入**：`qxb_project_compliance_get`（合规快照：六项制度官方状态 met/warning/unmet、专户余额、保证金详情、在册/合同/离场人数——保证金/分账拨付/离场结算/专户余额由此自动出数，六项指标官方状态优先于本地推断）；`qxb_project_salary_attendance_summary`（月度工资考勤汇总：逐月 payAmount/attendPersonNum/payType，实测与明细对账精确一致，作第三重对账锚进 3.1.2）。**已知平台侧待修**（修好后本类无需改码自动生效）：workers_list/subcontractors_list/project_get 的 zod 校验（endDate null、state number）、exit_unsettled 404、salary_details/payrolls 的月份过滤失效（全量本地筛绕过）、salary_details 分页 hasMore 中段误报 False（已按 total 硬拉防御）、salary_detail_statistics 恒空、salary_files_list 需全量授权。`--data` 仅用于定位本地工种单价表（qxb 平台无单价接口）。
 - **聚合下沉**（报告侧，后端/平台不备汇总）：2.3 三端口表与走势图从投诉台账（08）聚合、2.4 资金表与拨付率图从专户进账流水（05）+产值（06）聚合、5.1 欠薪事件从 08 聚合、3.2.1 差异表从线下考勤（04）关联黔薪保考勤算、3.1.3 次月预估用次月考勤（11）、3.1.4 全年分布用全年工资册（12）、2.2 六项用指标状态（07）、3.2.2/3.2.3 用进退场结算（10）、5.2 用迎检记录（09）；`project_meta()` 供封面/概况类字段。完整契约表见 wage-pay-judge SKILL.md 第十节。
 
 - **附件扫描兜底通道**（同源第二取数途径，仍取自 qxb 平台，非第二数据源）：MCP 工具拉不到的字段（接口故障 / 平台无对应工具），走 qxb 平台**附件扫描**兜底——`scan_attachments.py` 枚举 `project_files_list` / `project_contract_files_list` / `settlement_files_list` 的项目公开附件（施工合同扫描件、农民工维权信息告示牌、工伤险完税证明等），下载图片到**系统临时目录**（不落项目/ skill 目录，不外传第三方）并生成 `manifest.json`；**文字提取由 agent 读图完成（半自动）**，提取结果经 `--attach-data` **内联**传入生成器（`load_config` 就地合并，**不写回任何文件**）。**隐私**：仅取字段值（单位名/人名/日期/金额），不进交付物。实测可补：参建三方名称、现场负责人/项目经理（劳资专管员告示牌无此栏则留空）、合同价、项目地址。
@@ -144,13 +144,13 @@ skill 的 references/ 参考文档不受影响。
 
 - **职责分工**：本技能不直接调 MCP——串行约束已下沉到 `datasource_qxb.py` 的 `_McpHttp.call()` 入口（单进程天然串行），消费侧无需重复处理
 - **影响**：单次月报生成耗时会显著拉长（每次 MCP 调用 +5 秒），但项目/ skill/第三方数据完整性优先
-- **调试 agent 直探 MCP 时同样遵守**（见 `~/.workbuddy/MEMORY.md` 通用守则）
+- **调试 agent 直探 MCP 时同样遵守**（每次调用间隔 5 秒，严禁并发）
 
 ## 八、运行方式
 
 统一生成器（唯一数据源）：
 ```bash
-# 黔薪保平台 MCP（连接复用 WorkBuddy mcp.json 的 qxb server；project_id 运行时从当前账号解析）
+# 黔薪保平台 MCP（连接默认复用当前用户工作区 .zeron/qxb-mcp.json 的 qxb 令牌；project_id 运行时从当前账号解析）
 python build_full_report.py --target 26.8 --data "<含工种单价表的目录>" \
     --source qxb --judge-config judge_config.sample.json [--out xxx.docx]
 # 多项目账号加 --project-name <项目名>；附件扫描提取结果用 --attach-data <提取.json> 内联传入
@@ -168,8 +168,8 @@ python build_full_report.py --target 26.8 --data "<含工种单价表的目录>"
 ```bash
 # ① 枚举+下载平台附件到系统临时目录 → manifest.json（打印临时图片路径）
 python wage-pay-judge/scripts/scan_attachments.py --judge-config judge_config.sample.json --project-name <项目名>
-# ② agent 用 Read 读取临时图片，提取单位/人名/日期/金额 → 写一份临时 JSON（如 %TEMP%/att.json）
-# ③ 生成器带 --attach-data %TEMP%/att.json 内联合并（只补 MCP 缺项，不覆盖工具值；不写回任何项目/ skill 文件）
+# ② agent 读取临时图片，提取单位/人名/日期/金额 → 写一份临时 JSON（如 <临时目录>/att.json）
+# ③ 生成器带 --attach-data <临时目录>/att.json 内联合并（只补 MCP 缺项，不覆盖工具值；不写回任何项目/ skill 文件）
 ```
 
 依赖：Python 3 + openpyxl + python-docx + matplotlib（隔离 venv 已装）。

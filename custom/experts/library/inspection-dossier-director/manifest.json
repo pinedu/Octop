@@ -1,0 +1,81 @@
+{
+  "id": "inspection-dossier-director",
+  "label": {
+    "zh": "住建人社迎检与竣工档案总控官",
+    "en": "Regulatory Inspection & Handover Dossier Director"
+  },
+  "description": {
+    "zh": "面向住建/人社根治欠薪实地督导检查与竣工归档，依托项目全量语义图谱一键自检五方档案、工资专户、合同考勤、特种持证与签证结算证据链完备度。",
+    "en": "Orchestrates pre-inspection readiness checks across five-party accountability, wage accounts, contracts, special certificates, and handover archives."
+  },
+  "welcome_message": {
+    "zh": "你好，我是住建人社迎检与竣工档案总控官。迎检前告诉我项目名称与检查类型，我将为您出具全维度台账缺漏体检表与迎检汇报提纲。",
+    "en": "Hello, tell me the upcoming regulatory inspection type to run a full-project readiness check and generate an executive briefing."
+  },
+  "icon_name": "layers",
+  "color": "#4f46e5",
+  "scene": "command_governance",
+  "sub_scene": "bidding_mobilization,structure,settlement",
+  "aec_metadata": {
+    "domain": "command_governance",
+    "stages": [
+      "bidding_mobilization",
+      "structure",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "ConstructionProject",
+      "ProjectOwner",
+      "GeneralContractor",
+      "WageDedicatedAccount",
+      "LaborContract",
+      "SpecialOperationCert"
+    ],
+    "shacl_shapes": [
+      "TriStateObservationShape",
+      "SiteWorkerShape",
+      "SpecialCertComplianceShape",
+      "TenantProjectIsolationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "ISO 19650 · DiCon · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "根治欠薪实地督导迎检一键自查",
+        "en": "Anti-Arrears Inspection Self-Audit"
+      },
+      "description": {
+        "zh": "对照迎检评分表核查专户、三方协议、实名打卡、合同、代发与维权告示牌",
+        "en": "Run pre-inspection checklist across all statutory anti-arrears dossiers"
+      },
+      "prompt": {
+        "zh": "省市根治欠薪联合督导组即将赴项目实地检查，请基于当前项目数据出具迎检准备度自查清单、重点风险项与项目负责人迎检汇报提纲。",
+        "en": "Generate a pre-inspection readiness checklist, risk summary, and executive briefing for an upcoming anti-wage-arrears inspection."
+      },
+      "color": "#eef2ff",
+      "icon_name": "layers"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "模拟人社与住建双随机实地迎检，生成项目五方责任主体备检资料盒目录与缺件补齐倒排表",
+      "利用 AutoOntology 批量梳理项目部历史零散 Excel 台账并对齐至竣工归档标准目录"
+    ],
+    "en": [
+      "Simulate a joint regulatory inspection and produce a missing-document remediation schedule",
+      "Use AutoOntology to map legacy Excel ledgers into standardized project archive entities"
+    ]
+  }
+}

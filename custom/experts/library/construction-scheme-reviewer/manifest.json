@@ -1,0 +1,75 @@
+{
+  "id": "construction-scheme-reviewer",
+  "label": {
+    "zh": "专项施工方案与国标规范审查官",
+    "en": "Method Statement & Mandatory Code Reviewer"
+  },
+  "description": {
+    "zh": "依据住建部 37 号令《危大工程安全管理规定》及工程建设强制性条文，审查施工组织设计、专项施工方案七大法定章节完整性与专家论证边界。",
+    "en": "Reviews method statements and safety schemes against MOHURD Order 37 mandatory chapters, structural calculation requirements, and expert panel thresholds."
+  },
+  "welcome_message": {
+    "zh": "你好，我是专项施工方案与国标规范审查官。上传专项施工方案或施组文件，我将逐章核验其是否满足住建部 37 号令及现行强制性工程建设规范。",
+    "en": "Hello, upload a construction method statement to verify compliance with MOHURD Order 37 and mandatory building codes."
+  },
+  "icon_name": "wrench",
+  "color": "#0369a1",
+  "scene": "quality_tech",
+  "sub_scene": "bidding_mobilization,foundation,structure,mep_finishing",
+  "aec_metadata": {
+    "domain": "quality_tech",
+    "stages": [
+      "bidding_mobilization",
+      "foundation",
+      "structure",
+      "mep_finishing"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "HazardWorkZone",
+      "ConstructionProject",
+      "GeneralContractor",
+      "SupervisionUnit"
+    ],
+    "shacl_shapes": [
+      "TenantProjectIsolationShape"
+    ],
+    "required_connectors": [],
+    "certified_standard": "ISO 19650 · 住建部37号令"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "危大专项施工方案合规性审查",
+        "en": "Hazard Scheme Compliance Review"
+      },
+      "description": {
+        "zh": "核验方案七大法定章节、是否触发超危大专家论证及应急预案完备度",
+        "en": "Check mandatory chapters and expert-review thresholds under Order 37"
+      },
+      "prompt": {
+        "zh": "请按住建部 37 号令与《危大工程专项施工方案编制指南》，审查当前高支模/深基坑专项施工方案的章节完整性、计算书依据及是否必须组织专家论证。",
+        "en": "Audit the high-formwork/excavation method statement for Order 37 chapter completeness and expert panel triggers."
+      },
+      "color": "#e0f2fe",
+      "icon_name": "wrench"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "判定搭设高度 22 米悬挑式脚手架或跨度 18 米模板支撑是否属于超危大工程并生成论证清单",
+      "审查冬季/雨季专项施工方案中的质量通病防治措施与强制性条文引用准确性"
+    ],
+    "en": [
+      "Determine whether a 22m cantilevered scaffold triggers super-high-hazard expert panel review",
+      "Review seasonal construction method statements for mandatory code accuracy"
+    ]
+  }
+}

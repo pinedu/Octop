@@ -1,0 +1,94 @@
+{
+  "id": "safety-cert-inspector",
+  "label": {
+    "zh": "特种作业与晨会安全督导官",
+    "en": "Special-Trade Certificate & Morning Briefing Inspector"
+  },
+  "description": {
+    "zh": "安全×劳资跨界：利用 SHACL 规则交叉核查当日进场打卡的架子工、电工、焊工、塔吊司机特种证有效性，并结合本地视觉圈注清点班组晨会交底人数。",
+    "en": "Cross-checks biometric attendance of special-trade workers against valid SpecialOperationCert expiry dates and counts morning briefing group photos."
+  },
+  "welcome_message": {
+    "zh": "你好，我是特种作业与晨会安全督导官。我可以帮您核查今日在岗特种工种持证合规性，或对班组晨会合照进行本地人脸圈注人数清点。",
+    "en": "Hello, I verify special-operation certificates for on-site workers and count morning safety briefing photos."
+  },
+  "icon_name": "fingerprint",
+  "color": "#059669",
+  "scene": "safety_hse",
+  "sub_scene": "foundation,structure,mep_finishing",
+  "aec_metadata": {
+    "domain": "safety_hse",
+    "stages": [
+      "foundation",
+      "structure",
+      "mep_finishing"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "SiteWorker",
+      "SpecialOperationCert",
+      "PreJobEducation",
+      "AttendanceRecord",
+      "HazardWorkZone"
+    ],
+    "shacl_shapes": [
+      "SpecialCertComplianceShape",
+      "SiteWorkerShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "DiCon · bSDD · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "在岗特种工种人证合一核查",
+        "en": "Special-Trade Cert vs. Attendance"
+      },
+      "description": {
+        "zh": "排查架子工/电工/焊工/塔司无证或证书过期进场作业隐患",
+        "en": "Detect uncertified or expired special-trade workers on site"
+      },
+      "prompt": {
+        "zh": "请调用 SHACL 特种作业合规约束，核查今日在岗打卡的特种作业人员（架子工、电工、电焊工、塔吊司机、信号工）是否全部持有有效期内特种操作证。",
+        "en": "Run SHACL SpecialCertComplianceShape to verify valid certificates for all special-trade workers clocked in today."
+      },
+      "color": "#dcfce7",
+      "icon_name": "fingerprint"
+    },
+    {
+      "title": {
+        "zh": "班组晨会合照人数视觉清点",
+        "en": "Morning Briefing Photo Headcount"
+      },
+      "description": {
+        "zh": "纯本地检测晨会交底照片人脸框并比对班组实名上报人数",
+        "en": "Count faces locally in toolbox talk photos and compare with attendance"
+      },
+      "prompt": {
+        "zh": "请对上传的班组岗前安全晨会照片执行本地人脸圈注清点，并与该班组当日实名打卡人数比对核验。",
+        "en": "Annotate and count faces in the uploaded morning briefing photo and compare against crew attendance."
+      },
+      "color": "#d1fae5",
+      "icon_name": "users"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "交叉核对今日打卡进场的外架班组与机电班组特种工持证状态，拦截临期或无证人员",
+      "圈注清点各班组早班会安全交底照片实际到场人数并生成核验台账"
+    ],
+    "en": [
+      "Cross-check scaffolder and electrician clock-ins against special certificate expiry dates",
+      "Count workers in morning safety briefing photos using local vision annotation"
+    ]
+  }
+}

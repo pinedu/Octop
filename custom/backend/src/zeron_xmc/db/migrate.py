@@ -31,6 +31,11 @@ REQUIRED_TABLES: tuple[str, ...] = (
     "ext_zeron_xmc_projects",
     "ext_zeron_xmc_project_bindings",
     "ext_zeron_xmc_thread_projects",
+    "ext_zeron_xmc_ontology_entities",
+    "ext_zeron_xmc_ontology_links",
+    "ext_zeron_xmc_ontology_audits",
+    "ext_zeron_xmc_ontology_certifications",
+    "ext_zeron_xmc_project_lifecycle",
 )
 
 T = TypeVar("T")

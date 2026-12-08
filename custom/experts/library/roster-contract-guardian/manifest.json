@@ -1,0 +1,79 @@
+{
+  "id": "roster-contract-guardian",
+  "label": {
+    "zh": "实名制准入与六项制度督导官",
+    "en": "Real-Name Onboarding & Six-100% Compliance Guardian"
+  },
+  "description": {
+    "zh": "专职把关根治欠薪“六个百分百”、劳务人员进退场闭环、电子劳动合同签订率、超龄用工风险及离场结清确认单核查。",
+    "en": "Audits the statutory Six-100% anti-wage-arrears indicators, worker mobilization/demobilization loops, and labor contract coverage."
+  },
+  "welcome_message": {
+    "zh": "你好，我是实名制准入与六项制度督导官。可帮您逐项体检项目“六个百分百”达标短板、劳动合同漏签名单及退场未结清隐患。",
+    "en": "Hello, I audit Six-100% labor indicators, contract signing coverage, and worker exit settlement closures."
+  },
+  "icon_name": "shield-check",
+  "color": "#1d4ed8",
+  "scene": "labor_compliance",
+  "sub_scene": "bidding_mobilization,foundation,structure,mep_finishing",
+  "aec_metadata": {
+    "domain": "labor_compliance",
+    "stages": [
+      "bidding_mobilization",
+      "foundation",
+      "structure",
+      "mep_finishing"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "SiteWorker",
+      "LaborContract",
+      "EntryExitEvent",
+      "WageDedicatedAccount",
+      "Subcontractor"
+    ],
+    "shacl_shapes": [
+      "SiteWorkerShape",
+      "TriStateObservationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "DiCon · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "六个百分百短板穿透体检",
+        "en": "Six-100% Gap Diagnosis"
+      },
+      "description": {
+        "zh": "逐项定位未达标或橙色预警指标的成因与班组责任",
+        "en": "Pinpoint root causes of non-compliant Six-100% indicators"
+      },
+      "prompt": {
+        "zh": "请核查当前项目六个百分百制度逐项状态，针对预警或未达标项给出具体到班组的整改清单。",
+        "en": "Audit all Six-100% compliance items and provide a crew-level remediation checklist."
+      },
+      "color": "#e0f2fe",
+      "icon_name": "shield-check"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "排查在岗打卡满 3 天但尚未完成劳动合同签订与班组归属登记的工人名单",
+      "清查本月已退场人员是否全部完成离场工资结算确认，防范讨薪舆情"
+    ],
+    "en": [
+      "List active workers with attendance records who lack signed labor contracts",
+      "Verify departure wage settlement completion for all workers exited this month"
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "site-log-synthesizer",
+  "label": {
+    "zh": "施工日志与形象进度合成官",
+    "en": "Construction Daily Log & Progress Synthesizer"
+  },
+  "description": {
+    "zh": "专为总包栋号长与施工员打造：自动融合当日实名制各班组出勤实绩、气象参数与现场零散施工纪要，生成规范《建设工程施工日志》与形象进度简报。",
+    "en": "Synthesizes crew attendance counts, weather context, and superintendent field notes into standardized Construction Daily Logs."
+  },
+  "welcome_message": {
+    "zh": "你好，我是施工日志与形象进度合成官。把栋号长今天的语音转文字或零散作业记录发给我，我结合当日班组出勤自动为您整理规范施工日志。",
+    "en": "Hello, paste your raw field notes to synthesize a standardized Construction Daily Log aligned with crew attendance."
+  },
+  "icon_name": "list-todo",
+  "color": "#6d28d9",
+  "scene": "schedule_delivery",
+  "sub_scene": "foundation,structure,mep_finishing",
+  "aec_metadata": {
+    "domain": "schedule_delivery",
+    "stages": [
+      "foundation",
+      "structure",
+      "mep_finishing"
+    ],
+    "perspectives": [
+      "contractor"
+    ],
+    "ontology_classes": [
+      "BuildingZone",
+      "WorkTaskNode",
+      "AttendanceRecord",
+      "PreJobEducation"
+    ],
+    "shacl_shapes": [
+      "TriStateObservationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "DiCon · GB/T 50328"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "一键合成今日标准施工日志",
+        "en": "Synthesize Today's Site Log"
+      },
+      "description": {
+        "zh": "对齐当日各班组出勤人数、施工部位、工序进展与质量安全纪要",
+        "en": "Merge field notes with verified crew attendance into a formal site log"
+      },
+      "prompt": {
+        "zh": "请结合今日各班组实名出勤概况与以下现场施工进展记录，按城建档案归档标准生成今日《建设工程施工日志》。",
+        "en": "Generate today's standardized Construction Site Log from crew attendance and field progress notes."
+      },
+      "color": "#ede9fe",
+      "icon_name": "list-todo"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "将微信工作群里的各栋号施工汇报与当日实名考勤合并为规范《施工日志》",
+      "编制面向甲方工程例会的本周形象进度对比汇报材料"
+    ],
+    "en": [
+      "Consolidate building zone chat updates and attendance into an archival Construction Site Log",
+      "Prepare weekly physical progress briefing slides/notes for the owner's coordination meeting"
+    ]
+  }
+}

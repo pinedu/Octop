@@ -28,8 +28,8 @@
 
 ## 限制与已知问题
 
-1. 跨插件依赖（重要）：`scripts/build_daily_report.py` 按固定路径 `~/.workbuddy/skills/wage-pay-judge/scripts` 加载数据源 `datasource_qxb.py`，这是源仓库遗留的机器私有路径。未把 `wage-pay-judge` 装在该位置时取数直接失败，需改脚本里的路径常量或建立目录映射。
-2. 因此本插件实际需要同时安装 `wage-pay-judge`，且安装位置要匹配上述路径。
+1. 跨插件依赖：`scripts/build_daily_report.py` 会按相邻工作区 `skills/wage-pay-judge/scripts` → 仓库 `plugins/wage-pay-judge/skills/wage-pay-judge/scripts` 顺序自动定位并复用 `datasource_qxb.py`。
+2. 因此使用本插件时需同时启用 `wage-pay-judge` 插件（默认已随内置插件包一并预装）。
 
 ## 联动与依赖
 

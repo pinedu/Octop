@@ -13,6 +13,10 @@ export const customRouteConfigs: RouteConfig[] = [
     path: "/connectors",
     element: <CapabilitiesHubPage defaultTab="connectors" />,
   },
+  {
+    path: "/onto-studio",
+    element: <CapabilitiesHubPage defaultTab="ontology" />,
+  },
   { path: "/zeron-overview", element: <ZeronOverviewPage /> },
   { path: "/admin/model-grants", element: <ModelGrantsPage /> },
 ];
@@ -22,6 +26,7 @@ export const customPathToKey: Record<string, string> = {
   "/experts": "ext-capabilities",
   "/skills": "ext-capabilities",
   "/connectors": "ext-capabilities",
+  "/onto-studio": "ext-capabilities",
   "/zeron-overview": "ext-zeron-overview",
   "/admin/model-grants": "ext-model-grants",
 };
@@ -36,7 +41,8 @@ export function resolveCustomSelectedKey(pathname: string): string | null {
     pathname.startsWith("/capabilities/") ||
     pathname.startsWith("/experts/") ||
     pathname.startsWith("/skills/") ||
-    pathname.startsWith("/connectors/")
+    pathname.startsWith("/connectors/") ||
+    pathname.startsWith("/onto-studio/")
   ) {
     return "ext-capabilities";
   }
@@ -54,6 +60,7 @@ export const customRoutePrefetchers: Record<string, () => Promise<unknown>> = {
   "/experts": () => import("@custom/pages/CapabilitiesHub"),
   "/skills": () => import("@custom/pages/CapabilitiesHub"),
   "/connectors": () => import("@custom/pages/CapabilitiesHub"),
+  "/onto-studio": () => import("@custom/pages/OntoStudio"),
   "/zeron-overview": () => import("@custom/pages/ZeronOverview"),
   "/admin/model-grants": () => import("@custom/pages/ModelGrants"),
 };

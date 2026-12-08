@@ -42,11 +42,33 @@ export interface DesktopDirEntry {
   mtimeMs: number;
 }
 
+export interface DesktopWindowChromeTheme {
+  mode: "light" | "dark";
+  scheme?: "system" | "light" | "dark";
+  backgroundColor?: string;
+}
+
+export type DesktopWindowCommandId =
+  | "reload"
+  | "switch-server"
+  | "about"
+  | "quit";
+
 function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
   const listener = (_event: IpcRendererEvent, payload: T) => cb(payload);
   ipcRenderer.on(channel, listener);
   return () => ipcRenderer.removeListener(channel, listener);
 }
+
+const windowControlsBridge = {
+  minimize: (): void => ipcRenderer.send("zeron:desktop:window-minimize"),
+  toggleMaximize: (): void => ipcRenderer.send("zeron:desktop:window-toggle-maximize"),
+  close: (): void => ipcRenderer.send("zeron:desktop:window-close"),
+  isMaximized: (): Promise<boolean> =>
+    ipcRenderer.invoke("zeron:desktop:window-is-maximized"),
+  onMaximizedChange: (cb: (maximized: boolean) => void): (() => void) =>
+    subscribe<boolean>("zeron:desktop:window-maximized", cb),
+};
 
 contextBridge.exposeInMainWorld("zeronConnect", {
   getInitialState: (): Promise<{
@@ -54,6 +76,10 @@ contextBridge.exposeInMainWorld("zeronConnect", {
     defaultUrl: string;
     version: string;
     error: string | null;
+    theme: {
+      mode: "light" | "dark";
+      scheme: "system" | "light" | "dark";
+    };
   }> => ipcRenderer.invoke("zeron:connect:get-state"),
 
   probeServer: (rawUrl: string): Promise<ServerProbeResult> =>
@@ -61,11 +87,35 @@ contextBridge.exposeInMainWorld("zeronConnect", {
 
   connectServer: (rawUrl: string): Promise<ServerProbeResult> =>
     ipcRenderer.invoke("zeron:connect:apply", rawUrl),
+
+  windowCommand: (id: DesktopWindowCommandId): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke("zeron:desktop:window-command", id),
+
+  onThemeChange: (
+    cb: (theme: { mode: "light" | "dark"; scheme: "system" | "light" | "dark" }) => void,
+  ): (() => void) =>
+    subscribe<{ mode: "light" | "dark"; scheme: "system" | "light" | "dark" }>(
+      "zeron:connect:theme-event",
+      cb,
+    ),
+
+  windowControls: windowControlsBridge,
 });
 
 contextBridge.exposeInMainWorld("zeronDesktop", {
   isDesktop: true as const,
   mode: "remote" as const,
+
+  setWindowChrome: (theme: DesktopWindowChromeTheme): void =>
+    ipcRenderer.send("zeron:desktop:window-chrome-theme", theme),
+
+  windowCommand: (id: DesktopWindowCommandId): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke("zeron:desktop:window-command", id),
+
+  onWindowFullscreenChange: (cb: (fullscreen: boolean) => void): (() => void) =>
+    subscribe<boolean>("zeron:desktop:window-fullscreen", cb),
+
+  windowControls: windowControlsBridge,
 
   getDeviceInfo: (): Promise<DesktopDeviceInfo> =>
     ipcRenderer.invoke("zeron:desktop:device-info"),

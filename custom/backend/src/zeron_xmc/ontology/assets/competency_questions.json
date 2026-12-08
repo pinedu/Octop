@@ -1,0 +1,166 @@
+{
+  "cq_suite_id": "https://ontology.zeron-xmc.local/aec/cqs/v1",
+  "methodology": "ISO 19650 Information Requirements (OIR/PIR/EIR) + OntoFlow Competency Question Driven Engineering",
+  "questions": [
+    {
+      "cq_id": "CQ-COM-01",
+      "domain": "commercial_cost",
+      "stages": ["foundation", "structure", "mep_finishing", "settlement"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "分包商提交的现场零星用工签证单或停工窝工索赔单中，申报的人员和工日是否在当日实名制考勤中有真实在岗打卡支撑？是否存在不在场虚报或管理岗混充？",
+      "target_classes": ["SiteVisaEvent", "AttendanceRecord", "SiteWorker", "ManagementStaff", "ChangeClaimVoucher"],
+      "required_shapes": ["SiteVisaEventShape", "TriStateObservationShape"],
+      "kinetic_tool": "ontology_audit_visa_attendance"
+    },
+    {
+      "cq_id": "CQ-COM-02",
+      "domain": "commercial_cost",
+      "stages": ["structure", "mep_finishing", "settlement"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "现场签证申报的各工种计日工单价是否超出合同约定或住建市场指导单价上限？建议审减工日与审减金额各是多少？",
+      "target_classes": ["SiteVisaEvent", "ChangeClaimVoucher"],
+      "required_shapes": ["SiteVisaEventShape"],
+      "kinetic_tool": "ontology_audit_visa_attendance"
+    },
+    {
+      "cq_id": "CQ-COM-03",
+      "domain": "commercial_cost",
+      "stages": ["structure", "mep_finishing", "settlement"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "某劳务分包班组本月已申报工程产值与工资专户申请代发总额是否匹配？是否存在超产值拨付或超付套现异常？",
+      "target_classes": ["Subcontractor", "LaborCrew", "WageDisbursementBatch", "WageDedicatedAccount"],
+      "required_shapes": ["WageAuditRecordShape"],
+      "kinetic_tool": "wage-pay-judge"
+    },
+    {
+      "cq_id": "CQ-LAB-01",
+      "domain": "labor_compliance",
+      "stages": ["bidding_mobilization", "foundation", "structure", "mep_finishing", "settlement"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "项目根治欠薪‘六个百分百’制度当前逐项达标状态如何？未达标或预警项的事实依据与整改建议是什么？",
+      "target_classes": ["ConstructionProject", "WageDedicatedAccount", "LaborContract", "AttendanceRecord"],
+      "required_shapes": ["TriStateObservationShape", "TenantProjectIsolationShape"],
+      "kinetic_tool": "daily-report-builder"
+    },
+    {
+      "cq_id": "CQ-LAB-02",
+      "domain": "labor_compliance",
+      "stages": ["foundation", "structure", "mep_finishing"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "统计日当天现场实际打卡的一线劳务人员（剔除管理与监理岗）有多少人？各班组分布、当日新增进场与离场退场各是多少？",
+      "target_classes": ["SiteWorker", "ManagementStaff", "AttendanceRecord", "EntryExitEvent", "LaborCrew"],
+      "required_shapes": ["SiteWorkerShape", "TriStateObservationShape"],
+      "kinetic_tool": "daily-report-builder"
+    },
+    {
+      "cq_id": "CQ-LAB-03",
+      "domain": "labor_compliance",
+      "stages": ["structure", "mep_finishing", "settlement"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "当月工资专户代发名单中，结合工人历史月份日薪均值做两轮判定，哪些工人存在坐实欠付、疑似欠付或异常超付？哪些因登记为‘其它’工种需人工复核？",
+      "target_classes": ["SiteWorker", "WageDisbursementBatch", "AttendanceRecord"],
+      "required_shapes": ["SiteWorkerShape", "WageAuditRecordShape"],
+      "kinetic_tool": "wage-pay-judge"
+    },
+    {
+      "cq_id": "CQ-LAB-04",
+      "domain": "labor_compliance",
+      "stages": ["foundation", "structure", "mep_finishing", "settlement"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "近期已办理退场的劳务人员是否均已完成离场工资结算并签署结清确认？是否存在退场未结清欠薪隐患？",
+      "target_classes": ["EntryExitEvent", "SiteWorker", "WageDisbursementBatch"],
+      "required_shapes": ["TriStateObservationShape"],
+      "kinetic_tool": "ontology_entity_graph"
+    },
+    {
+      "cq_id": "CQ-HSE-01",
+      "domain": "safety_hse",
+      "stages": ["foundation", "structure", "mep_finishing"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "今日在岗打卡的架子工、建筑电工、电焊工、塔吊司机及信号司索工是否 100% 持有有效期内特种作业操作证？是否存在无证或证书过期上岗？",
+      "target_classes": ["SiteWorker", "SpecialOperationCert", "AttendanceRecord", "HazardWorkZone"],
+      "required_shapes": ["SpecialCertComplianceShape"],
+      "kinetic_tool": "ontology_validate_shacl"
+    },
+    {
+      "cq_id": "CQ-HSE-02",
+      "domain": "safety_hse",
+      "stages": ["foundation", "structure", "mep_finishing"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "今日各施工作业班组是否按规定开展岗前安全教育（班组晨会）？晨会现场合照视觉识别圈注人数与系统上报人数是否吻合？",
+      "target_classes": ["PreJobEducation", "LaborCrew", "SiteWorker"],
+      "required_shapes": ["TriStateObservationShape"],
+      "kinetic_tool": "face-circle"
+    },
+    {
+      "cq_id": "CQ-HSE-03",
+      "domain": "safety_hse",
+      "stages": ["foundation", "structure", "mep_finishing"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "深基坑、高支模、悬挑外架等危大工程部位当前处于什么作业状态？安全巡检隐患是否已按‘定人、定时、定措施’闭环销项？",
+      "target_classes": ["HazardWorkZone", "BuildingZone", "SupervisionUnit"],
+      "required_shapes": ["SpecialCertComplianceShape"],
+      "kinetic_tool": "ontology_entity_graph"
+    },
+    {
+      "cq_id": "CQ-SCH-01",
+      "domain": "schedule_delivery",
+      "stages": ["foundation", "structure", "mep_finishing"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "对比关键线路工序计划所需的工种定额工日与本周现场钢筋、木工、混凝土班组实际打卡投入工日，哪些楼栋节点存在劳力缺口导致的延期风险？",
+      "target_classes": ["WorkTaskNode", "BuildingZone", "LaborCrew", "AttendanceRecord"],
+      "required_shapes": ["TriStateObservationShape"],
+      "kinetic_tool": "ontology_entity_graph"
+    },
+    {
+      "cq_id": "CQ-SCH-02",
+      "domain": "schedule_delivery",
+      "stages": ["foundation", "structure", "mep_finishing"],
+      "perspectives": ["contractor"],
+      "question_zh": "结合今日各楼栋班组实际出勤人数、气象条件与栋号长现场作业纪要，如何一键生成标准《建设工程施工日志》与形象进度简报？",
+      "target_classes": ["BuildingZone", "WorkTaskNode", "AttendanceRecord", "PreJobEducation"],
+      "required_shapes": ["TriStateObservationShape"],
+      "kinetic_tool": "ontology_entity_graph"
+    },
+    {
+      "cq_id": "CQ-QAL-01",
+      "domain": "quality_tech",
+      "stages": ["foundation", "structure", "mep_finishing", "settlement"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "当前楼层隐蔽工程封闭前，依据 GB 50300 验收标准需备齐哪些检验批、隐蔽验收记录与试块留置凭证？监理旁站签认是否齐全？",
+      "target_classes": ["BuildingZone", "WorkTaskNode", "SupervisionUnit"],
+      "required_shapes": ["TriStateObservationShape"],
+      "kinetic_tool": "ontology_resolve_concept"
+    },
+    {
+      "cq_id": "CQ-QAL-02",
+      "domain": "quality_tech",
+      "stages": ["bidding_mobilization", "foundation", "structure"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "提交审查的危大工程专项施工方案是否满足住建部 37 号令编制章节、计算书及专家论证强制性条文要求？",
+      "target_classes": ["HazardWorkZone", "ConstructionProject", "GeneralContractor", "SupervisionUnit"],
+      "required_shapes": ["TenantProjectIsolationShape"],
+      "kinetic_tool": "ontology_resolve_concept"
+    },
+    {
+      "cq_id": "CQ-GOV-01",
+      "domain": "command_governance",
+      "stages": ["bidding_mobilization", "structure", "settlement"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "面对住建与人社部门根治欠薪实地督导迎检，项目五方主体档案、工资专户三方协议、劳动合同、考勤流水与维权告示牌还有哪些缺漏项？",
+      "target_classes": ["ConstructionProject", "ProjectOwner", "GeneralContractor", "WageDedicatedAccount", "LaborContract"],
+      "required_shapes": ["TriStateObservationShape", "TenantProjectIsolationShape"],
+      "kinetic_tool": "ontology_validate_shacl"
+    },
+    {
+      "cq_id": "CQ-GOV-02",
+      "domain": "command_governance",
+      "stages": ["bidding_mobilization", "foundation", "structure", "mep_finishing", "settlement"],
+      "perspectives": ["owner", "contractor"],
+      "question_zh": "当导入一份格式不规范的分包 Excel 台账或新增活站点 API 契约时，如何自动识别其对应的工程实体类型、字段语义及工种标准编码？",
+      "target_classes": ["SiteWorker", "AttendanceRecord", "WageDisbursementBatch", "SiteVisaEvent"],
+      "required_shapes": ["SiteWorkerShape"],
+      "kinetic_tool": "ontology_bootstrap_schema"
+    }
+  ]
+}

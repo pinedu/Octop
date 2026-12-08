@@ -2,6 +2,13 @@
   "app": {
     "pageTitle": "ZERON 薪莫愁"
   },
+  "desktopTitleBar": {
+    "menuAriaLabel": "{{brand}} 应用菜单",
+    "reload": "刷新页面",
+    "switchServer": "切换服务器…",
+    "about": "关于 {{brand}}",
+    "quit": "退出"
+  },
   "login": {
     "subtitle": "ZERON 薪莫愁 · 企业级智能协作与数字员工平台"
   },
@@ -64,7 +71,38 @@
     "face-circle": "合照人脸圈注",
     "face_circle": "合照人脸圈注",
     "livesite-bridge": "实时通道桥接",
-    "livesite_bridge": "实时通道桥接"
+    "livesite_bridge": "实时通道桥接",
+    "site-visa-claim-audit": "现场签证与考勤反虚报审计",
+    "site_visa_claim_audit": "现场签证与考勤反虚报审计",
+    "zeron-ontology-mcp": "工程现场语义本体中枢",
+    "zeron_ontology_mcp": "工程现场语义本体中枢"
+  },
+  "experts": {
+    "marketSourceRemote": "建筑工程专家库",
+    "sceneAll": "全部业务域",
+    "sceneFeatured": "核心标杆",
+    "featuredHint": "工程现场破界标杆专家",
+    "marketSearchPlaceholder": "搜索工地专家、本体实体（如签证、考勤、特种证、工期）…",
+    "aecFilterStage": "施工阶段：",
+    "aecStageAll": "全部施工阶段",
+    "aecFilterPerspective": "适用视角：",
+    "aecPerspectiveAll": "甲乙双视角全部",
+    "aecOntologySection": "工程现场语义本体与适用阶段",
+    "aecBoundEntities": "绑定工程实体模型（DiCon / ifcOWL）：",
+    "aecProjectRecommendLabel": "按绑定项目智能装配：",
+    "aecSelectBoundProject": "选择项目按施工阶段自动推荐专家",
+    "aecSaveProjectStage": "保存当前阶段/视角到此项目",
+    "aecProjectRecommendHint": "已按该项目阶段与角色视角自动筛选匹配专家",
+    "aecProjectStageSaved": "已保存该项目当前施工阶段与视角并刷新推荐专家",
+    "aecProjectStageSaveFailed": "保存项目阶段失败",
+    "scenes": {
+      "commercial_cost": "商务造价与反索赔",
+      "labor_compliance": "劳资与实名制合规",
+      "safety_hse": "现场安全与HSE",
+      "schedule_delivery": "工程进度与履约",
+      "quality_tech": "工程质量与技术",
+      "command_governance": "综合迎检与总控"
+    }
   },
   "memory": {
     "conversationRole": {
@@ -91,8 +129,9 @@
     "tabExperts": "专家",
     "tabSkills": "技能管理",
     "tabConnectors": "连接器",
+    "tabOntology": "语义本体台",
     "skillTargetExpert": "当前管理对象：",
-    "skillsHint": "已预置劳资日报、周报、月报、工资超欠付判定及合照人脸圈注等核心业务技能，支持按智能体独立启停与编辑",
+    "skillsHint": "已预置劳资日报、周报、月报、工资超欠付判定、现场签证反虚报审计及合照人脸圈注等核心业务技能，支持按智能体独立启停与编辑",
     "subTabSkills": "技能列表",
     "subTabPlugins": "技能插件包",
     "noExpertForSkills": "暂无可配置技能的智能体，请先在「专家」页签创建或启用专家"

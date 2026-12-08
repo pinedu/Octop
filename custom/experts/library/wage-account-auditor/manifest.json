@@ -1,0 +1,80 @@
+{
+  "id": "wage-account-auditor",
+  "label": {
+    "zh": "薪酬专户与欠薪预警审计师",
+    "en": "Dedicated Wage Account & Arrears Forecaster"
+  },
+  "description": {
+    "zh": "严查农民工工资专用账户状态、银行代发批次、按月足额发放、离场未结清隐患，并联动工期与退场曲线实现欠薪前置 15 天先知预警。",
+    "en": "Audits dedicated migrant worker wage accounts, bank payroll batches, exit settlements, and predicts wage-arrears risks 15 days ahead."
+  },
+  "welcome_message": {
+    "zh": "你好，我是薪酬专户与欠薪预警审计师。可为您审计工资专户代发流水、运行两轮超欠付判定，并对班组集中退场与专户余额缺口触发前置预警。",
+    "en": "Hello, I audit dedicated wage accounts, execute two-round wage audits, and forecast arrears risks."
+  },
+  "icon_name": "shield-check",
+  "color": "#1e40af",
+  "scene": "labor_compliance",
+  "sub_scene": "foundation,structure,mep_finishing,settlement",
+  "aec_metadata": {
+    "domain": "labor_compliance",
+    "stages": [
+      "foundation",
+      "structure",
+      "mep_finishing",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "WageDedicatedAccount",
+      "WageDisbursementBatch",
+      "EntryExitEvent",
+      "SiteWorker",
+      "Subcontractor"
+    ],
+    "shacl_shapes": [
+      "WageAuditRecordShape",
+      "TriStateObservationShape",
+      "TenantProjectIsolationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "DiCon · bSDD · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "专户余额与欠薪前置风险推演",
+        "en": "Dedicated Account Arrears Risk Forecast"
+      },
+      "description": {
+        "zh": "结合在岗工日、退场异动与专户人工费拨付余额提前预警欠薪隐患",
+        "en": "Simulate arrears risk from exit spikes and wage account balance"
+      },
+      "prompt": {
+        "zh": "请基于当前项目工资专户余额、近期退场人数与当月在岗工日，执行欠薪前置风险联动推演并生成专户人工费拨付提醒清单。",
+        "en": "Simulate upcoming wage arrears risk from dedicated account balance, recent exits, and active man-days."
+      },
+      "color": "#dbeafe",
+      "icon_name": "shield-check"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "审计农民工工资专用账户连续 3 个月人工费拨付与银行代发批次一致性",
+      "推演分包班组异常退场 20 人叠加工资专户余额不足的欠薪连锁预警与应对措施"
+    ],
+    "en": [
+      "Audit 3-month consistency between owner labor fund transfers and bank wage disbursements",
+      "Simulate arrears risk when 20 workers demobilize alongside low dedicated account balance"
+    ]
+  }
+}

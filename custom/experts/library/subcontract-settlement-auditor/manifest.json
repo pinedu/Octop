@@ -1,0 +1,94 @@
+{
+  "id": "subcontract-settlement-auditor",
+  "label": {
+    "zh": "劳务分包产值与超欠付结算师",
+    "en": "Subcontract Output & Payroll Settlement Auditor"
+  },
+  "description": {
+    "zh": "联动分包月度已完工程产值、工资专户申请代发批次与两轮日薪超欠付状态机，防范超产值拨付、阴阳工资表套现及农民工工资截留。",
+    "en": "Reconciles monthly subcontract earned value with dedicated wage account disbursements and two-round over/underpayment checks."
+  },
+  "welcome_message": {
+    "zh": "你好，我是劳务分包产值与超欠付结算师。可为您交叉核对分包计量产值、专户代发工资册与工人出勤日薪区间，防范超付套现与欠薪风险。",
+    "en": "Hello, I reconcile subcontract earned output with dedicated wage account payrolls and two-round daily wage audits."
+  },
+  "icon_name": "trending-up",
+  "color": "#b45309",
+  "scene": "commercial_cost",
+  "sub_scene": "structure,mep_finishing,settlement",
+  "aec_metadata": {
+    "domain": "commercial_cost",
+    "stages": [
+      "structure",
+      "mep_finishing",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "Subcontractor",
+      "LaborCrew",
+      "WageDisbursementBatch",
+      "WageDedicatedAccount",
+      "SiteWorker"
+    ],
+    "shacl_shapes": [
+      "WageAuditRecordShape",
+      "SiteWorkerShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "DiCon · bSDD · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "月度工资册超欠付两轮审计",
+        "en": "Two-Round Wage Audit"
+      },
+      "description": {
+        "zh": "按工种单价区间与历史日薪均值批量排查超付套现与坐实欠付",
+        "en": "Run two-round daily wage interval & historical mean audit"
+      },
+      "prompt": {
+        "zh": "请对当前项目本月劳务工资册与考勤记录执行两轮超欠付判定，单列‘其它’兜底工种复核名单。",
+        "en": "Run the two-round wage over/underpayment audit on this month's payroll and attendance."
+      },
+      "color": "#fef3c7",
+      "icon_name": "trending-up"
+    },
+    {
+      "title": {
+        "zh": "分包产值与专户人工费匹配核销",
+        "en": "Earned Value vs. Labor Fund Check"
+      },
+      "description": {
+        "zh": "核查分包申报代发总额是否超出当期审定产值人工费比例警戒线",
+        "en": "Verify payroll disbursement ratio against certified monthly output"
+      },
+      "prompt": {
+        "zh": "请帮我核对各劳务分包班组当期审定工程产值与申请工资专户代发金额的匹配关系，提示超产值拨付风险。",
+        "en": "Compare certified subcontract output against requested dedicated wage account disbursements."
+      },
+      "color": "#fde68a",
+      "icon_name": "bar-chart-3"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "执行当月工人工资超付/欠付两轮判定并排查跨班组重复发薪身份证",
+      "核对钢筋与模板分包本月审定产值、甲供人工费拨付额与专户实际代发差额"
+    ],
+    "en": [
+      "Execute two-round over/underpayment audit and flag duplicate ID cards across crews",
+      "Reconcile rebar and formwork subcontract output with dedicated wage account transfers"
+    ]
+  }
+}

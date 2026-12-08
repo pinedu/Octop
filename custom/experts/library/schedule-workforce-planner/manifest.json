@@ -1,0 +1,77 @@
+{
+  "id": "schedule-workforce-planner",
+  "label": {
+    "zh": "工期关键线路与劳动力推演师",
+    "en": "CPM Schedule & Workforce Coupling Forecaster"
+  },
+  "description": {
+    "zh": "进度×劳资跨界：将总控关键线路（CPM）工序计划工日需求与现场钢筋、木工、混凝土、砌筑各工种实际打卡出勤趋势耦合推演，提前预警节点延期风险。",
+    "en": "Couples critical-path schedule man-day requirements with actual trade-by-trade biometric attendance trends to forecast milestone delays."
+  },
+  "welcome_message": {
+    "zh": "你好，我是工期关键线路与劳动力推演师。发给我项目进度节点计划与近期考勤班组分布，我将为您测算各工种劳力缺口与封顶/交付工期风险。",
+    "en": "Hello, share your milestone schedule and crew attendance to analyze trade workforce gaps and critical-path risks."
+  },
+  "icon_name": "network",
+  "color": "#7c3aed",
+  "scene": "schedule_delivery",
+  "sub_scene": "foundation,structure,mep_finishing",
+  "aec_metadata": {
+    "domain": "schedule_delivery",
+    "stages": [
+      "foundation",
+      "structure",
+      "mep_finishing"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "WorkTaskNode",
+      "BuildingZone",
+      "LaborCrew",
+      "AttendanceRecord",
+      "ConstructionProject"
+    ],
+    "shacl_shapes": [
+      "TriStateObservationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "ISO 19650 · DiCon"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "主体封顶劳动力缺口推演",
+        "en": "Topping-Out Workforce Gap Analysis"
+      },
+      "description": {
+        "zh": "对比标准层施工定额用工与近7日木工/钢筋工实际打卡投入",
+        "en": "Compare standard-floor required man-days against 7-day trade attendance"
+      },
+      "prompt": {
+        "zh": "对比项目主体结构关键线路计划与近一周钢筋工、木工、混凝土工实际实名出勤人数，评估是否存在劳力投入不足导致的节点滞后风险，并给出抢工补员测算。",
+        "en": "Compare critical-path structural tasks against 7-day rebar, formwork, and concrete attendance to forecast delay risks."
+      },
+      "color": "#f3e8ff",
+      "icon_name": "network"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "根据剩余工程量、剩余工期日历天及当前班组日均打卡人数，反推各工种每日需增补人数",
+      "分析连续降雨停工及节前班组提前返乡对 2#、3# 楼关键节点的影响及纠偏方案"
+    ],
+    "en": [
+      "Calculate required daily trade headcount additions from remaining quantities and attendance velocity",
+      "Simulate milestone impact of weather stoppage and pre-holiday crew demobilization"
+    ]
+  }
+}

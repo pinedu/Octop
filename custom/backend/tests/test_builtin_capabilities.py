@@ -675,3 +675,27 @@ async def test_browser_auto_enable_default_assistant_and_workspace_sanitization(
             ).json()
         }
         assert "office-documents" in skills_restored
+
+
+def test_bundled_plugin_skills_have_no_unportable_local_dependencies() -> None:
+    """Bundled ToolPlane SKILL.md files must not mandate local-only tools or forbidden AGPL deps."""
+    repo_root = Path(__file__).resolve().parents[3]
+    forbidden_tokens = (
+        "word com",
+        "pymupdf",
+        "libreoffice",
+        "soffice",
+        "pdftoppm",
+        "workbuddy",
+        ".workbuddy",
+        "wecom-cli",
+        "%temp%",
+    )
+    for pid in BUNDLED_TOOLPLANE_PLUGIN_IDS:
+        skill_md = repo_root / "custom" / "plugins" / pid / "skills" / pid / "SKILL.md"
+        assert skill_md.is_file(), f"missing bundled SKILL.md for {pid}"
+        text_lower = skill_md.read_text(encoding="utf-8").lower()
+        for token in forbidden_tokens:
+            assert token not in text_lower, (
+                f"bundled skill {pid} SKILL.md must not reference unportable/forbidden {token!r}"
+            )

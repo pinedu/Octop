@@ -40,7 +40,7 @@ export function buildCapabilitiesNavItem(user: OctopUser | null): NavItem | null
     path: "/capabilities",
     icon: <Puzzle size={iconSize} strokeWidth={iconStroke} />,
     labelKey: "nav.capabilitiesHub",
-    badge: "专家·技能·连接器",
+    badge: "专家·技能·本体",
   };
 }
 

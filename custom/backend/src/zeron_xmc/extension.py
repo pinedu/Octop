@@ -23,14 +23,22 @@ from zeron_xmc.api.overrides import (
 )
 from zeron_xmc.api.routes import build_ext_router
 from zeron_xmc.bootstrap import bootstrap_platform_state, ensure_database_bound
-from zeron_xmc.builtin_provisioning import UserBuiltinProvisioningMiddleware
+from zeron_xmc.builtin_provisioning import (
+    UserBuiltinProvisioningMiddleware,
+    register_builtin_expert_catalog,
+)
 from zeron_xmc.capability_visibility import install_capability_visibility_hooks
 from zeron_xmc.config import ZeronXmcConfig, load_extension_config
 from zeron_xmc.db.migrate import ExtensionMigrator
 from zeron_xmc.desktop_tunnel import DesktopWorkspaceRegistry
 from zeron_xmc.errors import ZeronXmcError
 from zeron_xmc.jobs.heartbeat import HeartbeatJob
+from zeron_xmc.jobs.site_proactive_audit import SiteProactiveAuditJob
 from zeron_xmc.model_access import register_strict_server, unregister_strict_server
+from zeron_xmc.ontology import (
+    register_active_ontology_runtime,
+    unregister_active_ontology_runtime,
+)
 from zeron_xmc.qxb_connector import QxbConnectorSyncMiddleware, install_qxb_connector_hooks
 from zeron_xmc.workspace_hook import install_project_workspace_hooks
 from zeron_xmc.workspace_sanitize import ensure_bundled_browser_enabled
@@ -44,6 +52,7 @@ class ZeronXmcExtension:
     def __init__(self) -> None:
         self.migrator = ExtensionMigrator()
         self.heartbeat = HeartbeatJob()
+        self.proactive_audit = SiteProactiveAuditJob(migrator=self.migrator)
         self.workspace_registry = DesktopWorkspaceRegistry()
 
     def resolve_config(self, server: OctopServer | None = None) -> ZeronXmcConfig:
@@ -61,9 +70,11 @@ class ZeronXmcExtension:
         cfg = self.resolve_config(server)
         install_qxb_connector_hooks()
         install_capability_visibility_hooks(cfg)
+        register_builtin_expert_catalog(server, bundled_dir_override=cfg.bundled_experts_dir)
         ensure_bundled_browser_enabled(server)
         if server.services is not None:
             await bootstrap_platform_state(server, migrator=self.migrator, config=cfg)
+            register_active_ontology_runtime(server, migrator=self.migrator)
         if cfg.strict_model_access:
             register_strict_server(server, migrator=self.migrator)
         install_project_workspace_hooks(
@@ -72,11 +83,14 @@ class ZeronXmcExtension:
             registry=self.workspace_registry,
         )
         self.heartbeat.register(server)
+        self.proactive_audit.register(server)
         logger.info("zeron_xmc extension started")
 
     async def on_shutdown(self, server: OctopServer) -> None:
+        unregister_active_ontology_runtime(server)
         unregister_strict_server(server)
         await self.workspace_registry.shutdown_all()
+        self.proactive_audit.unregister(server)
         self.heartbeat.unregister(server)
         logger.info("zeron_xmc extension stopped")
 
@@ -84,6 +98,7 @@ class ZeronXmcExtension:
         cfg = self.resolve_config(server)
         install_qxb_connector_hooks()
         install_capability_visibility_hooks(cfg)
+        register_builtin_expert_catalog(server, bundled_dir_override=cfg.bundled_experts_dir)
 
         @app.exception_handler(ZeronXmcError)
         async def _handle_zeron_xmc_error(
@@ -104,6 +119,8 @@ class ZeronXmcExtension:
                 await bootstrap_platform_state(server, migrator=self.migrator, config=cfg)
                 if cfg.strict_model_access:
                     register_strict_server(server, migrator=self.migrator)
+            if server.services is not None:
+                register_active_ontology_runtime(server, migrator=self.migrator)
             install_project_workspace_hooks(
                 server,
                 migrator=self.migrator,

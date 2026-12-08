@@ -26,6 +26,7 @@ from zeron_xmc.db.migrate import VERSION_TABLE, ExtensionMigrator
 from zeron_xmc.db.repos import AuditEventRepo
 from zeron_xmc.extension import extension
 from zeron_xmc.jobs.heartbeat import HEARTBEAT_JOB_ID
+from zeron_xmc.jobs.site_proactive_audit import PROACTIVE_AUDIT_JOB_ID
 
 
 def test_entry_point_discovery() -> None:
@@ -115,6 +116,10 @@ def test_migration_sql_files_portable_and_clean() -> None:
         "003_ui_preferences.pg.sql",
         "004_project_workspaces.sql",
         "004_project_workspaces.pg.sql",
+        "005_site_ontology.sql",
+        "005_site_ontology.pg.sql",
+        "006_ontostudio_governance.sql",
+        "006_ontostudio_governance.pg.sql",
     ):
         sql = (migrations_dir / filename).read_text(encoding="utf-8")
         assert "?" not in sql, f"{filename} must not contain '?' (PgProxy hazard)"
@@ -134,11 +139,20 @@ def test_migration_sql_files_portable_and_clean() -> None:
             assert "ext_zeron_xmc_platform_state" in joined
         elif filename.startswith("003_"):
             assert "ext_zeron_xmc_user_ui_preferences" in joined
-        else:
+        elif filename.startswith("004_"):
             assert len(stmts) >= 3
             assert "ext_zeron_xmc_projects" in joined
             assert "ext_zeron_xmc_project_bindings" in joined
             assert "ext_zeron_xmc_thread_projects" in joined
+        elif filename.startswith("005_"):
+            assert len(stmts) >= 3
+            assert "ext_zeron_xmc_ontology_entities" in joined
+            assert "ext_zeron_xmc_ontology_links" in joined
+            assert "ext_zeron_xmc_ontology_audits" in joined
+        else:
+            assert len(stmts) >= 2
+            assert "ext_zeron_xmc_ontology_certifications" in joined
+            assert "ext_zeron_xmc_project_lifecycle" in joined
 
 
 @pytest.mark.asyncio
@@ -170,7 +184,7 @@ async def test_branding_and_health_deferred_db_pre_setup(tmp_path: Path) -> None
         assert health_data["status"] == "ok"
         assert health_data["database_bound"] is False
         assert health_data["schema_version"] == 0
-        assert health_data["expected_schema_version"] == 4
+        assert health_data["expected_schema_version"] == 6
 
         # Private extension route still locked down pre-setup.
         profile_resp = await client.get("/api/ext/profile-extra")
@@ -198,8 +212,9 @@ async def test_extension_full_http_lifecycle(
         assert server.services is not None
         assert server.app_runtime is not None
 
-        # Heartbeat system job registered on startup.
+        # Heartbeat & proactive site audit system jobs registered on startup.
         assert server.app_runtime.cron_manager.has_system_job(HEARTBEAT_JOB_ID)
+        assert server.app_runtime.cron_manager.has_system_job(PROACTIVE_AUDIT_JOB_ID)
 
         # (f) Isolated _ext_zeron_xmc_schema_version == 2 & upstream _schema_version == 26.
         with server.services.db.connect() as conn:
@@ -212,7 +227,7 @@ async def test_extension_full_http_lifecycle(
                 ).fetchall()
             }
         assert upstream_ver == 26
-        assert ext_ver == 4
+        assert ext_ver == 6
         assert {
             "ext_zeron_xmc_branding_settings",
             "ext_zeron_xmc_user_profiles",
@@ -235,7 +250,7 @@ async def test_extension_full_http_lifecycle(
         pre_health = await client.get("/api/ext/health")
         assert pre_health.status_code == 200
         assert pre_health.json()["database_bound"] is True
-        assert pre_health.json()["schema_version"] == 4
+        assert pre_health.json()["schema_version"] == 6
 
         pre_profile = await client.get("/api/ext/profile-extra")
         assert pre_profile.status_code == 503
@@ -380,7 +395,7 @@ async def test_extension_full_http_lifecycle(
         with server.services.db.connect() as conn:
             healed_ver = conn.execute(f"SELECT MAX(version) FROM {VERSION_TABLE}").fetchone()[0]
             upstream_ver_after = conn.execute("SELECT version FROM _schema_version").fetchone()[0]
-        assert healed_ver == 4
+        assert healed_ver == 6
         assert upstream_ver_after == 26
 
     # After shutdown, heartbeat job must be cleanly unscheduled.
@@ -447,7 +462,7 @@ async def test_backup_restore_hook_recreates_extension_tables(tmp_path: Path) ->
         "ext_zeron_xmc_thread_projects",
         VERSION_TABLE,
     }.issubset(tables)
-    assert ext_ver == 4
+    assert ext_ver == 6
     assert upstream_ver == 26
 
 

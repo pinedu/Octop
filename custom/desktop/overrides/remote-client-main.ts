@@ -5,9 +5,11 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  nativeTheme,
   net,
   shell,
   Tray,
+  type IpcMainEvent,
   type IpcMainInvokeEvent,
   type MenuItemConstructorOptions,
 } from "electron";
@@ -20,6 +22,19 @@ import {
 import { loadOrCreateDeviceIdentity, type DeviceIdentity } from "../src/device-identity";
 import { LocalTerminalManager } from "../src/local-terminal-manager";
 import { executeWorkspaceOp } from "../src/local-workspace-executor";
+import {
+  buildWindowsTitleBarOverlay,
+  defaultWindowBackground,
+  formatAboutDetail,
+  loadSavedWindowTheme,
+  MAC_TRAFFIC_LIGHT_POSITION,
+  parseDesktopChromeTheme,
+  parseDesktopWindowCommand,
+  resolveWindowTheme,
+  saveWindowTheme,
+  type DesktopWindowCommandId,
+  type ResolvedWindowTheme,
+} from "../src/window-chrome";
 import {
   WorkspaceTunnelClient,
   type TunnelStatusSnapshot,
@@ -45,6 +60,11 @@ let tray: Tray | null = null;
 let activeOrigin: string | null = null;
 let lastConnectError: string | null = null;
 let quitting = false;
+let currentTheme: ResolvedWindowTheme = {
+  mode: "light",
+  scheme: "system",
+  backgroundColor: defaultWindowBackground("light"),
+};
 
 let deviceIdentity: DeviceIdentity | null = null;
 let workspaceStore: AuthorizedWorkspaceStore | null = null;
@@ -144,6 +164,126 @@ function assertTrustedDashboardEvent(event: IpcMainInvokeEvent): void {
   }
 }
 
+function isTrustedWindowChromeEvent(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  if (event.sender !== mainWindow.webContents) return false;
+  if (event.senderFrame && event.senderFrame !== mainWindow.webContents.mainFrame) {
+    return false;
+  }
+  const senderUrl = event.senderFrame?.url ?? "";
+  if (!senderUrl) return false;
+  try {
+    const parsed = new URL(senderUrl);
+    if (parsed.protocol === "file:") return true;
+    return Boolean(activeOrigin && parsed.origin === activeOrigin);
+  } catch {
+    return false;
+  }
+}
+
+function concealNativeMenuBar(win: BrowserWindow): void {
+  if (process.platform === "darwin" || win.isDestroyed()) return;
+  win.setAutoHideMenuBar(true);
+  win.setMenuBarVisibility(false);
+  win.removeMenu();
+}
+
+function applyThemeToWindow(win: BrowserWindow, theme: ResolvedWindowTheme): void {
+  if (win.isDestroyed()) return;
+  try {
+    win.setBackgroundColor(theme.backgroundColor);
+  } catch {
+    // Ignore on platforms where background color cannot be updated dynamically.
+  }
+  if (process.platform === "win32" && !win.isFullScreen()) {
+    try {
+      win.setTitleBarOverlay(buildWindowsTitleBarOverlay(theme.mode, true));
+    } catch {
+      // Ignore if titleBarOverlay is unavailable.
+    }
+  }
+}
+
+function showAboutDialog(): void {
+  const options = {
+    type: "info" as const,
+    title: `关于 ${BRAND_TITLE}`,
+    message: BRAND_TITLE,
+    detail: formatAboutDetail({
+      version: app.getVersion(),
+      serverUrl: activeOrigin,
+    }),
+  };
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    void dialog.showMessageBox(mainWindow, options);
+  } else {
+    void dialog.showMessageBox(options);
+  }
+}
+
+function runDesktopWindowCommand(id: DesktopWindowCommandId): void {
+  switch (id) {
+    case "reload":
+      mainWindow?.webContents.reload();
+      break;
+    case "switch-server":
+      openServerConnectPage(null);
+      break;
+    case "about":
+      showAboutDialog();
+      break;
+    case "quit":
+      quitting = true;
+      app.quit();
+      break;
+  }
+}
+
+function installWindowShortcuts(win: BrowserWindow): void {
+  if (process.platform === "darwin") return;
+  win.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown") return;
+    const key = input.key.toLowerCase();
+    const ctrlOnly = input.control && !input.alt && !input.meta && !input.shift;
+
+    if (!input.control && !input.alt && !input.meta && !input.shift && key === "f11") {
+      event.preventDefault();
+      win.setFullScreen(!win.isFullScreen());
+      return;
+    }
+
+    if (ctrlOnly && key === "r") {
+      event.preventDefault();
+      win.webContents.reload();
+      return;
+    }
+
+    if (ctrlOnly && key === "q") {
+      event.preventDefault();
+      quitting = true;
+      app.quit();
+      return;
+    }
+
+    if (ctrlOnly && key === "0") {
+      event.preventDefault();
+      win.webContents.setZoomLevel(0);
+      return;
+    }
+
+    if (ctrlOnly && (key === "=" || key === "+")) {
+      event.preventDefault();
+      win.webContents.setZoomLevel(Math.min(4, win.webContents.getZoomLevel() + 0.5));
+      return;
+    }
+
+    if (ctrlOnly && key === "-") {
+      event.preventDefault();
+      win.webContents.setZoomLevel(Math.max(-3, win.webContents.getZoomLevel() - 0.5));
+    }
+  });
+}
+
 async function probeRemoteServer(rawUrl: string): Promise<ProbeOutcome> {
   const normalized = normalizeServerUrl(rawUrl);
   if (!normalized) {
@@ -222,6 +362,22 @@ function ensureWindow(): BrowserWindow {
   if (mainWindow && !mainWindow.isDestroyed()) {
     return mainWindow;
   }
+  const frameChrome =
+    process.platform === "darwin"
+      ? {
+          titleBarStyle: "hidden" as const,
+          trafficLightPosition: { ...MAC_TRAFFIC_LIGHT_POSITION },
+        }
+      : {
+          titleBarStyle: "hidden" as const,
+          autoHideMenuBar: true,
+          ...(process.platform === "win32"
+            ? {
+                titleBarOverlay: buildWindowsTitleBarOverlay(currentTheme.mode, true),
+              }
+            : {}),
+        };
+
   const win = new BrowserWindow({
     title: BRAND_TITLE,
     width: 1380,
@@ -230,6 +386,8 @@ function ensureWindow(): BrowserWindow {
     minHeight: 680,
     show: false,
     icon: resolveIconPath(),
+    backgroundColor: currentTheme.backgroundColor,
+    ...frameChrome,
     webPreferences: {
       preload: connectPreloadPath(),
       nodeIntegration: false,
@@ -238,6 +396,9 @@ function ensureWindow(): BrowserWindow {
       webSecurity: true,
     },
   });
+
+  concealNativeMenuBar(win);
+  installWindowShortcuts(win);
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isExternalUrl(url)) {
@@ -254,6 +415,28 @@ function ensureWindow(): BrowserWindow {
     }
   });
 
+  win.on("enter-full-screen", () => {
+    if (process.platform === "win32" && !win.isDestroyed()) {
+      win.setTitleBarOverlay(buildWindowsTitleBarOverlay(currentTheme.mode, false));
+    }
+    sendToMainWindow("zeron:desktop:window-fullscreen", true);
+  });
+
+  win.on("leave-full-screen", () => {
+    if (process.platform === "win32" && !win.isDestroyed()) {
+      win.setTitleBarOverlay(buildWindowsTitleBarOverlay(currentTheme.mode, true));
+    }
+    sendToMainWindow("zeron:desktop:window-fullscreen", false);
+  });
+
+  win.on("maximize", () => {
+    sendToMainWindow("zeron:desktop:window-maximized", true);
+  });
+
+  win.on("unmaximize", () => {
+    sendToMainWindow("zeron:desktop:window-maximized", false);
+  });
+
   win.on("close", (event) => {
     if (!quitting && tray) {
       event.preventDefault();
@@ -262,6 +445,8 @@ function ensureWindow(): BrowserWindow {
   });
 
   win.once("ready-to-show", () => {
+    concealNativeMenuBar(win);
+    applyThemeToWindow(win, currentTheme);
     win.show();
   });
 
@@ -294,37 +479,32 @@ function loadRemoteServer(origin: string): void {
 }
 
 function installMenu(): void {
+  // On Windows/Linux, keep the native Win32 menu bar permanently absent so
+  // pressing Alt never reveals a retro "File / Edit / View" bar. Everyday
+  // editing shortcuts work natively in Chromium, and app shortcuts are wired
+  // via `installWindowShortcuts`.
+  if (process.platform !== "darwin") {
+    Menu.setApplicationMenu(null);
+    return;
+  }
+
   const template: MenuItemConstructorOptions[] = [
     {
-      label: "平台",
+      label: BRAND_TITLE,
       submenu: [
         {
-          label: "切换企业服务器地址…",
-          click: () => openServerConnectPage(null),
-        },
-        {
-          label: "重新加载",
-          accelerator: "CmdOrCtrl+R",
-          click: () => mainWindow?.webContents.reload(),
+          label: `关于 ${BRAND_TITLE}`,
+          click: () => showAboutDialog(),
         },
         { type: "separator" },
         {
-          label: `关于 ${BRAND_TITLE}`,
-          click: () => {
-            const tunnel = tunnelClient?.getStatus();
-            void dialog.showMessageBox({
-              type: "info",
-              title: `关于 ${BRAND_TITLE}`,
-              message: BRAND_TITLE,
-              detail: [
-                `版本：v${app.getVersion()}`,
-                `运行模式：企业客户端（云边协同本地工作区）`,
-                `当前服务器：${activeOrigin ?? "未连接"}`,
-                `本机设备：${deviceIdentity?.deviceId ?? "-"}`,
-                `工作区隧道：${tunnel?.connected ? "已连接" : "未连接"}`,
-              ].join("\n"),
-            });
-          },
+          label: "切换服务器…",
+          click: () => openServerConnectPage(null),
+        },
+        {
+          label: "刷新页面",
+          accelerator: "CmdOrCtrl+R",
+          click: () => mainWindow?.webContents.reload(),
         },
         { type: "separator" },
         {
@@ -338,7 +518,7 @@ function installMenu(): void {
       ],
     },
     { role: "editMenu" },
-    { role: "viewMenu" },
+    { role: "windowMenu" },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -392,6 +572,10 @@ function registerIpc(): void {
     defaultUrl: normalizeServerUrl(DEFAULT_SERVER_URL) ?? "",
     version: app.getVersion(),
     error: lastConnectError,
+    theme: {
+      mode: currentTheme.mode,
+      scheme: currentTheme.scheme,
+    },
   }));
 
   ipcMain.handle("zeron:connect:probe", async (_event, rawUrl: string) =>
@@ -406,6 +590,64 @@ function registerIpc(): void {
     saveServerUrl(probed.normalizedUrl);
     loadRemoteServer(probed.normalizedUrl);
     return probed;
+  });
+
+  // ── Desktop Window Chrome & Theme Sync IPC ──────────────────────────────
+  ipcMain.on("zeron:desktop:window-chrome-theme", (event, rawTheme: unknown) => {
+    if (!isTrustedWindowChromeEvent(event)) return;
+    const parsed = parseDesktopChromeTheme(rawTheme);
+    if (!parsed) return;
+    const scheme = parsed.scheme ?? parsed.mode;
+    const backgroundColor = parsed.backgroundColor ?? defaultWindowBackground(parsed.mode);
+    currentTheme = {
+      mode: parsed.mode,
+      scheme,
+      backgroundColor,
+    };
+    nativeTheme.themeSource = scheme;
+    try {
+      saveWindowTheme(app.getPath("userData"), { scheme, backgroundColor });
+    } catch {
+      // Ignore disk persistence errors.
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      applyThemeToWindow(mainWindow, currentTheme);
+    }
+  });
+
+  ipcMain.handle("zeron:desktop:window-command", (event, rawId: unknown) => {
+    if (!isTrustedWindowChromeEvent(event)) {
+      return { ok: false };
+    }
+    const id = parseDesktopWindowCommand(rawId);
+    if (!id) return { ok: false };
+    runDesktopWindowCommand(id);
+    return { ok: true };
+  });
+
+  ipcMain.on("zeron:desktop:window-minimize", (event) => {
+    if (!isTrustedWindowChromeEvent(event)) return;
+    mainWindow?.minimize();
+  });
+
+  ipcMain.on("zeron:desktop:window-toggle-maximize", (event) => {
+    if (!isTrustedWindowChromeEvent(event)) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMaximized()) {
+      mainWindow.unmaximize();
+    } else {
+      mainWindow.maximize();
+    }
+  });
+
+  ipcMain.on("zeron:desktop:window-close", (event) => {
+    if (!isTrustedWindowChromeEvent(event)) return;
+    mainWindow?.close();
+  });
+
+  ipcMain.handle("zeron:desktop:window-is-maximized", (event) => {
+    if (!isTrustedWindowChromeEvent(event)) return false;
+    return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isMaximized());
   });
 
   // ── Desktop Local Project Workspace & Studio Terminal IPC ──────────────
@@ -625,6 +867,27 @@ if (!singleLock) {
   });
 
   void app.whenReady().then(async () => {
+    const savedTheme = loadSavedWindowTheme(app.getPath("userData"));
+    nativeTheme.themeSource = savedTheme.scheme;
+    currentTheme = resolveWindowTheme(savedTheme, nativeTheme.shouldUseDarkColors);
+
+    nativeTheme.on("updated", () => {
+      if (currentTheme.scheme !== "system") return;
+      const nextMode = nativeTheme.shouldUseDarkColors ? "dark" : "light";
+      currentTheme = {
+        mode: nextMode,
+        scheme: "system",
+        backgroundColor: defaultWindowBackground(nextMode),
+      };
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        applyThemeToWindow(mainWindow, currentTheme);
+      }
+      sendToMainWindow("zeron:connect:theme-event", {
+        mode: currentTheme.mode,
+        scheme: currentTheme.scheme,
+      });
+    });
+
     initWorkspaceServices();
     registerIpc();
     installMenu();

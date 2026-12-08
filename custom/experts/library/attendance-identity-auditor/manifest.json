@@ -1,0 +1,78 @@
+{
+  "id": "attendance-identity-auditor",
+  "label": {
+    "zh": "劳务考勤与人证核验官",
+    "en": "Biometric Attendance & Identity Auditor"
+  },
+  "description": {
+    "zh": "深度核查实名花名册、每日进出场打卡流水、跨班组重复打卡异常、工种填报失真（‘其它’兜底工种）及合照人脸圈注人数比对。",
+    "en": "Audits real-name rosters, daily turnstile flows, cross-crew duplicate clock-ins, ambiguous trade entries, and photo headcounts."
+  },
+  "welcome_message": {
+    "zh": "你好，我是劳务考勤与人证核验官。可为您排查打卡流水异常、剔除管理岗统计干扰，并联动合照人脸圈注核验现场真实出勤人数。",
+    "en": "Hello, I audit biometric attendance anomalies, separate management roles, and cross-verify photo headcounts."
+  },
+  "icon_name": "users",
+  "color": "#0284c7",
+  "scene": "labor_compliance",
+  "sub_scene": "foundation,structure,mep_finishing",
+  "aec_metadata": {
+    "domain": "labor_compliance",
+    "stages": [
+      "foundation",
+      "structure",
+      "mep_finishing"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "SiteWorker",
+      "ManagementStaff",
+      "AttendanceRecord",
+      "LaborCrew",
+      "PreJobEducation"
+    ],
+    "shacl_shapes": [
+      "SiteWorkerShape",
+      "TriStateObservationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "DiCon · bSDD · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "异常考勤与人证一致性排查",
+        "en": "Attendance Anomaly & Identity Check"
+      },
+      "description": {
+        "zh": "排查缺失身份证锚点、管理岗混入考勤及‘其它’兜底工种名单",
+        "en": "Detect missing ID anchors, management role mixing, and fallback trades"
+      },
+      "prompt": {
+        "zh": "请对当前项目本周实名制考勤与花名册执行 SHACL 数据质量体检，列出人员类型混淆、兜底工种及异常打卡核查清单。",
+        "en": "Run SHACL data quality checks on this week's attendance and roster records."
+      },
+      "color": "#e0f2fe",
+      "icon_name": "users"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "清理考勤统计中的管理与监理岗人员，输出纯一线劳务按班组分布的真实出勤台账",
+      "将工地大合照人脸圈注人数与门禁实名打卡记录逐班组比对，识别代打卡或漏打卡"
+    ],
+    "en": [
+      "Filter management staff out of attendance rolls to produce clean frontline labour headcounts",
+      "Compare local photo face counts against turnstile clock-ins per crew"
+    ]
+  }
+}

@@ -35,6 +35,7 @@ from starlette.middleware import Middleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from zeron_xmc.api.browser_stream_override import build_browser_stream_router
+from zeron_xmc.api.experts_override import build_aec_experts_override_router
 from zeron_xmc.api.middleware import PLATFORM_HEADER
 from zeron_xmc.builtin_provisioning import (
     default_assistant_agent_id,
@@ -618,6 +619,7 @@ def install_workspace_and_agents_overrides(
     replace_api_route(app, agents_router, prefix="/api")
     replace_api_route(app, teams_guard_router, prefix="/api")
     replace_api_route(app, connectors_guard_router, prefix="/api")
+    replace_api_route(app, build_aec_experts_override_router(config=config), prefix="/api")
     replace_api_route(app, build_browser_stream_router(), prefix="/api")
     _ = server
 

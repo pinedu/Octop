@@ -66,6 +66,13 @@ html:root[data-theme="dark"] {
     box-shadow 0.2s ease;
 }
 
+/* When the dedicated 32px Windows/Linux caption row sits above #octop-stage,
+   native window controls stay strictly inside #octop-chrome and never overlap
+   page headers or dock toolbars inside #octop-stage. */
+html[data-octop-caption-row] #octop-stage {
+  --window-controls-inset-end: 0px;
+}
+
 /* Non-invasively hide hardcoded upstream GitHub / octop.cloud / download.octop.cloud links
    without shadowing high-churn AvatarDropdown.tsx or UpdateConfig.tsx */
 a[href="https://github.com/TencentCloud/Octop"],

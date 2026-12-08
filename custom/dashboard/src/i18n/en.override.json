@@ -2,6 +2,13 @@
   "app": {
     "pageTitle": "ZERON 薪莫愁"
   },
+  "desktopTitleBar": {
+    "menuAriaLabel": "{{brand}} App Menu",
+    "reload": "Refresh",
+    "switchServer": "Switch Server…",
+    "about": "About {{brand}}",
+    "quit": "Quit"
+  },
   "login": {
     "subtitle": "ZERON 薪莫愁 · Enterprise Intelligent Collaboration & AI Agent Platform"
   },
@@ -64,7 +71,38 @@
     "face-circle": "Group Photo Face Counter",
     "face_circle": "Group Photo Face Counter",
     "livesite-bridge": "LiveSite Data Bridge",
-    "livesite_bridge": "LiveSite Data Bridge"
+    "livesite_bridge": "LiveSite Data Bridge",
+    "site-visa-claim-audit": "Site Visa & Attendance Cross-Audit",
+    "site_visa_claim_audit": "Site Visa & Attendance Cross-Audit",
+    "zeron-ontology-mcp": "AEC Site Ontology Hub",
+    "zeron_ontology_mcp": "AEC Site Ontology Hub"
+  },
+  "experts": {
+    "marketSourceRemote": "AEC Construction Experts",
+    "sceneAll": "All Domains",
+    "sceneFeatured": "Flagship",
+    "featuredHint": "Flagship Cross-Domain Construction Expert",
+    "marketSearchPlaceholder": "Search construction experts, ontology entities (visa, attendance, HSE)...",
+    "aecFilterStage": "Lifecycle Stage:",
+    "aecStageAll": "All Stages",
+    "aecFilterPerspective": "Perspective:",
+    "aecPerspectiveAll": "Owner & Contractor",
+    "aecOntologySection": "Site Ontology Grounding & Lifecycle Scope",
+    "aecBoundEntities": "Bound Ontology Entities (DiCon / ifcOWL):",
+    "aecProjectRecommendLabel": "Smart Project Fit:",
+    "aecSelectBoundProject": "Select bound project to recommend experts by stage",
+    "aecSaveProjectStage": "Save stage/perspective to project",
+    "aecProjectRecommendHint": "Filtered experts matching this project's lifecycle stage & role",
+    "aecProjectStageSaved": "Saved project lifecycle stage & perspective and refreshed recommendations",
+    "aecProjectStageSaveFailed": "Failed to save project lifecycle stage",
+    "scenes": {
+      "commercial_cost": "Commercial & Anti-Claim",
+      "labor_compliance": "Labor & Payroll Compliance",
+      "safety_hse": "Site Safety & HSE",
+      "schedule_delivery": "Schedule & Delivery",
+      "quality_tech": "Quality & Technical",
+      "command_governance": "Inspection & Governance"
+    }
   },
   "memory": {
     "conversationRole": {
@@ -91,8 +129,9 @@
     "tabExperts": "Experts",
     "tabSkills": "Skills",
     "tabConnectors": "Connectors",
+    "tabOntology": "OntoStudio",
     "skillTargetExpert": "Target Agent:",
-    "skillsHint": "Preloaded with labor daily/weekly/monthly report builders, wage audit, and face annotation skills",
+    "skillsHint": "Preloaded with labor daily/weekly/monthly report builders, wage audit, site visa anti-inflation audit, and face annotation skills",
     "subTabSkills": "Skills",
     "subTabPlugins": "Plugin Bundles",
     "noExpertForSkills": "No eligible expert available yet. Enable or create one under Experts first."

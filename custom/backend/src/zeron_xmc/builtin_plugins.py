@@ -28,8 +28,18 @@ BUNDLED_TOOLPLANE_PLUGIN_IDS: tuple[str, ...] = (
     "daily-report-builder",
     "face-circle",
     "month-report-builder",
+    "site-visa-claim-audit",
     "wage-pay-judge",
     "weekly-report-builder",
+)
+
+BUNDLED_TOOL_PLUGIN_IDS: tuple[str, ...] = (
+    "zeron-ontology-mcp",
+)
+
+ALL_BUNDLED_PLUGIN_IDS: tuple[str, ...] = (
+    *BUNDLED_TOOLPLANE_PLUGIN_IDS,
+    *BUNDLED_TOOL_PLUGIN_IDS,
 )
 
 _BUNDLE_HASH_MARKER = ".zeron-bundle-sha256"
@@ -125,7 +135,7 @@ def seed_builtin_toolplane_plugins(
 
     updated: list[str] = []
 
-    for plugin_id in BUNDLED_TOOLPLANE_PLUGIN_IDS:
+    for plugin_id in ALL_BUNDLED_PLUGIN_IDS:
         src = bundled_root / plugin_id
         if not src.is_dir() or not (src / "plugin.yaml").is_file():
             logger.warning("zeron_xmc: bundled plugin %r missing under %s", plugin_id, bundled_root)

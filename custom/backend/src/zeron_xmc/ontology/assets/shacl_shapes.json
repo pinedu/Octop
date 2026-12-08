@@ -1,0 +1,131 @@
+{
+  "shapes_graph_id": "https://ontology.zeron-xmc.local/aec/shacl/v1",
+  "standard": "W3C Shapes Constraint Language (SHACL)",
+  "shapes": [
+    {
+      "shape_id": "TriStateObservationShape",
+      "target_class": "ObservationPayload",
+      "severity": "Violation",
+      "name_zh": "三态闭合采集完整性约束",
+      "description_zh": "当数据源采集状态非 success（如 failed / timeout / partial / unknown）时，严禁将业务度量值强转为 0，必须显式保留 null 并标记 pending_verification。",
+      "constraints": [
+        {
+          "rule_code": "SHACL-TRISTATE-001",
+          "check": "no_zero_coercion_on_failed_fetch",
+          "message_zh": "采集状态非完整成功（fetch_status != 'success'），禁止将指标值写作 0 或‘无记录’，须标记为‘暂未取得相关资料，建议项目核实’。",
+          "message_en": "Non-successful fetch_status must not coerce numeric metrics to 0; mark as pending_verification."
+        }
+      ]
+    },
+    {
+      "shape_id": "SiteWorkerShape",
+      "target_class": "SiteWorker",
+      "severity": "Violation",
+      "name_zh": "建筑劳务工人实名主档与工种字典约束",
+      "description_zh": "校验劳务人员主键锚点、personType 分类（03 劳务 vs 01 管理）及 bSDD 标准工种映射；对‘其它’兜底工种触发 Warning 提示人工复核。",
+      "constraints": [
+        {
+          "rule_code": "SHACL-WORKER-001",
+          "check": "require_identity_anchor",
+          "required_any": ["id_card", "id_card_hash", "worker_key"],
+          "message_zh": "劳务工人记录缺失唯一身份锚点（身份证号或实名主键），无法完成跨表血缘对齐。",
+          "message_en": "SiteWorker requires an identity anchor (id_card, id_card_hash, or worker_key)."
+        },
+        {
+          "rule_code": "SHACL-WORKER-002",
+          "check": "person_type_labour_separation",
+          "allowed_values": ["03"],
+          "message_zh": "非劳务人员（如 personType='01' 管理/监理岗）不得混入一线劳务工人统计与零星用工计日工基数。",
+          "message_en": "Non-labour personnel (e.g. personType='01') must not be classified as SiteWorker."
+        },
+        {
+          "rule_code": "SHACL-WORKER-003",
+          "check": "bsdd_trade_resolution",
+          "severity_override": "Warning",
+          "message_zh": "工种属于‘其它’兜底项或未匹配标准 bSDD 建筑工种字典，可能导致超欠付或签证单价假性异常，建议结合花名册与合同复核工种。",
+          "message_en": "Trade mapped to ambiguous fallback or unknown bSDD URI; verify actual trade in labor contract."
+        }
+      ]
+    },
+    {
+      "shape_id": "SpecialCertComplianceShape",
+      "target_class": "SiteWorker",
+      "severity": "Violation",
+      "name_zh": "特种作业人证合一与有效期闭合约束",
+      "description_zh": "凡从事架子工、建筑电工、电焊工、塔吊司机、信号司索工、起重安拆、幕墙安装等特种工种且当日存在进场考勤的人员，必须关联有效期内特种作业操作证。",
+      "constraints": [
+        {
+          "rule_code": "SHACL-SAFETY-001",
+          "check": "special_trade_requires_valid_cert",
+          "message_zh": "检测到特种作业工种人员存在在岗考勤记录，但缺失有效期内《建筑施工特种作业操作证》，存在重大安全迎检与无证上岗风险，建议立即核实。",
+          "message_en": "Worker in a statutory special-operation trade attended site without a valid, non-expired SpecialOperationCert."
+        }
+      ]
+    },
+    {
+      "shape_id": "SiteVisaEventShape",
+      "target_class": "SiteVisaEvent",
+      "severity": "Violation",
+      "name_zh": "现场签证与实名制考勤交叉反虚报约束",
+      "description_zh": "核验零星用工/变更返工/窝工签证单的必填要素、人员在岗考勤真实性、管理岗混充排除、单日工日上限及工种指导单价合理性。",
+      "constraints": [
+        {
+          "rule_code": "SHACL-VISA-001",
+          "check": "visa_required_fields",
+          "required_all": ["visa_no", "visa_date", "claimed_workdays"],
+          "message_zh": "现场签证事件缺失签证单号、发生日期或申报工日等核心审计要素。",
+          "message_en": "SiteVisaEvent requires visa_no, visa_date, and claimed_workdays."
+        },
+        {
+          "rule_code": "SHACL-VISA-002",
+          "check": "visa_attendance_grounding",
+          "message_zh": "现场签证申报工日超出当日实名制劳务考勤可佐证在岗上限，或包含当日无实名打卡记录人员，疑似虚列工日，建议重点审减核实。",
+          "message_en": "Claimed visa man-days exceed contemporaneous biometric labour attendance or include absent workers."
+        },
+        {
+          "rule_code": "SHACL-VISA-003",
+          "check": "visa_no_management_staff",
+          "message_zh": "现场签证用工明细中包含管理/监理岗位人员（personType='01'），管理费已由合同综合管理费包干，不得重复计入零星劳务工日。",
+          "message_en": "Management staff (personType='01') must not be billed as extra daywork labour on site visas."
+        },
+        {
+          "rule_code": "SHACL-VISA-004",
+          "check": "visa_rate_within_bsdd_cap",
+          "severity_override": "Warning",
+          "message_zh": "现场签证申报工日单价高于该工种市场指导单价上限×1.15，建议对照合同约定计日工单价审减复核。",
+          "message_en": "Claimed daywork unit rate exceeds 1.15x the bSDD trade daily guide maximum."
+        }
+      ]
+    },
+    {
+      "shape_id": "WageAuditRecordShape",
+      "target_class": "WageDisbursementBatch",
+      "severity": "Warning",
+      "name_zh": "工资专户代发与超欠付两轮审计约束",
+      "description_zh": "校验当月工资册实发金额、考勤匹配度及两轮日薪区间卡控状态。",
+      "constraints": [
+        {
+          "rule_code": "SHACL-WAGE-001",
+          "check": "wage_positive_attendance_join",
+          "message_zh": "工资册发放记录在当月实名制考勤中未匹配到有效出勤天数，无法计算日薪，已列入待项目确认清单。",
+          "message_en": "Wage record has zero or unmatched attendance days; flagged for manual verification."
+        }
+      ]
+    },
+    {
+      "shape_id": "TenantProjectIsolationShape",
+      "target_class": "ConstructionProject",
+      "severity": "Violation",
+      "name_zh": "多租户项目授权边界约束",
+      "description_zh": "所有实体读写与跨表分析的目标 project_id 必须处于当前登录令牌已授权的项目集合内。",
+      "constraints": [
+        {
+          "rule_code": "SHACL-SEC-001",
+          "check": "authorized_project_scope",
+          "message_zh": "目标项目不在当前账号已授权项目清单内，已按多租户安全边界拦截。",
+          "message_en": "Target project_id is outside the caller's authorized project scope."
+        }
+      ]
+    }
+  ]
+}

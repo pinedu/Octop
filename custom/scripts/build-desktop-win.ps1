@@ -425,6 +425,13 @@ print(f"Wrote {out_zip} ({out_zip.stat().st_size} bytes)")
     # Step 3: Build Electron Shell + Package Windows NSIS Installer
     # -------------------------------------------------------------------------
     Write-Host "`n=== Step 3: Building ZERON 薪莫愁 Electron shell & NSIS installer ===" -ForegroundColor Cyan
+    $setupUiBuildScript = Join-Path $repoRoot "custom\desktop\installer\build-setup-ui.ps1"
+    if (Test-Path -LiteralPath $setupUiBuildScript) {
+        Invoke-Checked -FilePath "powershell.exe" -Arguments @(
+            "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $setupUiBuildScript
+        )
+    }
+
     $desktopSrcDir = Join-Path $repoRoot "desktop\src"
     if (-not $SkipInstallDeps -or -not (Test-Path -LiteralPath (Join-Path $desktopSrcDir "node_modules"))) {
         Invoke-Checked -FilePath "npx" -Arguments @("--yes", "pnpm@12.15.0", "--dir", "desktop/src", "install", "--frozen-lockfile")
@@ -496,7 +503,12 @@ print(f"Wrote {out_zip} ({out_zip.stat().st_size} bytes)")
             throw "NSIS silent install failed with exit code $($proc.ExitCode)."
         }
 
-        $installDir = Join-Path $env:LOCALAPPDATA "Programs\zeron-xinmouchou"
+        $regInstallDir = (Get-ItemProperty -Path "HKCU:\Software\17866bd5-16f7-57ea-956d-f7b9012ee417" -Name "InstallLocation" -ErrorAction SilentlyContinue).InstallLocation
+        $installDir = if (-not [string]::IsNullOrWhiteSpace($regInstallDir)) {
+            $regInstallDir
+        } else {
+            Join-Path $env:LOCALAPPDATA "Programs\zeron-xinmouchou"
+        }
         $installedExe = Join-Path $installDir "ZERON 薪莫愁.exe"
         $desktopLink = Join-Path ([Environment]::GetFolderPath("Desktop")) "ZERON 薪莫愁.lnk"
         $startMenuLink = Join-Path ([Environment]::GetFolderPath("Programs")) "ZERON 薪莫愁.lnk"

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,7 +75,53 @@ const outputDir = process.env.ZERON_DESKTOP_OUT_DIR?.trim()
 
 const isRemoteClient =
   (process.env.ZERON_DESKTOP_MODE ?? "remote").trim().toLowerCase() !== "local";
-const remoteNsisInclude = path.resolve(currentDir, "installer-remote.nsh");
+const unifiedNsisInclude = path.resolve(currentDir, "installer.nsh");
+const installerCacheDir = path.resolve(currentDir, ".cache/installer");
+const setupUiExePath = path.resolve(installerCacheDir, "ZeronSetupUI.exe");
+const setupUiCsPath = path.resolve(currentDir, "installer/ZeronSetupUI.cs");
+const setupUiBuildScript = path.resolve(
+  currentDir,
+  "installer/build-setup-ui.ps1",
+);
+
+function ensureWindowsModernInstallerAssets(): void {
+  if (process.platform !== "win32" || !fs.existsSync(setupUiBuildScript)) {
+    return;
+  }
+  let needsCompile = !fs.existsSync(setupUiExePath);
+  if (!needsCompile && fs.existsSync(setupUiCsPath)) {
+    const exeMtime = fs.statSync(setupUiExePath).mtimeMs;
+    const csMtime = fs.statSync(setupUiCsPath).mtimeMs;
+    const psMtime = fs.statSync(setupUiBuildScript).mtimeMs;
+    needsCompile = csMtime > exeMtime || psMtime > exeMtime;
+  }
+  if (needsCompile) {
+    execFileSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        setupUiBuildScript,
+        "-OutDir",
+        installerCacheDir,
+      ],
+      { stdio: "inherit" },
+    );
+  }
+}
+
+ensureWindowsModernInstallerAssets();
+
+const installerSidebarBmp = path.resolve(
+  installerCacheDir,
+  "installerSidebar.bmp",
+);
+const installerHeaderBmp = path.resolve(
+  installerCacheDir,
+  "installerHeader.bmp",
+);
 
 const rebrandedMacExtendInfo = Object.fromEntries(
   Object.entries(upstreamConfig.mac.extendInfo ?? {}).map(([k, v]) => [
@@ -92,6 +139,7 @@ export default {
     productName,
     description: `${productName} — 企业智能协同桌面端`,
     author: { name: productName },
+    homepage: "",
   },
   copyright: `Copyright © ${productName}`,
   productName,
@@ -139,12 +187,21 @@ export default {
   },
   nsis: {
     ...upstreamConfig.nsis,
-    ...(isRemoteClient ? { include: remoteNsisInclude } : {}),
+    include: unifiedNsisInclude,
     shortcutName: productName,
     uninstallDisplayName: productName,
     installerIcon: iconIco,
     uninstallerIcon: iconIco,
     installerHeaderIcon: iconIco,
+    ...(fs.existsSync(installerSidebarBmp)
+      ? {
+          installerSidebar: installerSidebarBmp,
+          uninstallerSidebar: installerSidebarBmp,
+        }
+      : {}),
+    ...(fs.existsSync(installerHeaderBmp)
+      ? { installerHeader: installerHeaderBmp }
+      : {}),
   },
   linux: {
     ...upstreamConfig.linux,

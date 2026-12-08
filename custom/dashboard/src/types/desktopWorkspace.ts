@@ -52,9 +52,33 @@ export interface LocalPathStat {
   mtimeMs: number;
 }
 
+export interface DesktopWindowChromeTheme {
+  mode: "light" | "dark";
+  scheme?: "system" | "light" | "dark";
+  backgroundColor?: string;
+}
+
+export type DesktopWindowCommandId =
+  | "reload"
+  | "switch-server"
+  | "about"
+  | "quit";
+
+export interface DesktopWindowControlsBridge {
+  minimize(): void;
+  toggleMaximize(): void;
+  close(): void;
+  isMaximized(): Promise<boolean>;
+  onMaximizedChange(cb: (maximized: boolean) => void): () => void;
+}
+
 export interface ZeronDesktopBridge {
   readonly isDesktop: true;
   readonly mode: "remote" | "local";
+  setWindowChrome?(theme: DesktopWindowChromeTheme): void;
+  windowCommand?(id: DesktopWindowCommandId): Promise<{ ok: boolean }>;
+  onWindowFullscreenChange?(cb: (fullscreen: boolean) => void): () => void;
+  windowControls?: DesktopWindowControlsBridge;
   getDeviceInfo(): Promise<DesktopDeviceInfo>;
   pickDirectory(opts?: {
     title?: string;

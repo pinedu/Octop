@@ -27,6 +27,11 @@ from octop.infra.agents.teams.service import TEAM_MANIFEST_WORKSPACE
 from octop.infra.server import OctopServer
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from zeron_xmc.aec_experts_catalog import (
+    AEC_EXPERT_CATALOG,
+    AEC_EXPERTS_BY_SLUG,
+    AEC_STARTER_EXPERT_SLUGS,
+)
 from zeron_xmc.builtin_models import ensure_user_builtin_model_grants
 from zeron_xmc.builtin_plugins import (
     resolve_agent_workspace,
@@ -43,6 +48,15 @@ logger = logging.getLogger(__name__)
 _DEFAULT_CONTAINER_EXPERTS_DIR = Path("/opt/zeron-xmc/bundled-experts/library")
 _USER_BUNDLE_STATE_PREFIX = "user_builtin_bundle_v1:"
 _USER_DEFAULT_ASSISTANT_STATE_PREFIX = "user_default_assistant_v1:"
+_USER_AEC_STARTER_STATE_PREFIX = "user_aec_starter_v1:"
+_USER_AEC_JINMOUCHOU_STATE_PREFIX = "user_aec_jinmouchou_v1:"
+
+UPSTREAM_NON_AEC_EXPERT_IDS: frozenset[str] = frozenset(
+    {
+        "ops-engineer",
+        "tencent-cvm-ops",
+    }
+)
 
 DEFAULT_ASSISTANT_SLUG = "assistant"
 DEFAULT_ASSISTANT_NAME = "智能助手"
@@ -96,6 +110,9 @@ class _MemberSpec:
 
 
 TEAM_LEAD_TEMPLATE_ID = "xinmouchou-team-lead"
+SUANMOUCHOU_LEAD_TEMPLATE_ID = "suanmouchou-team-lead"
+ANMOUCHOU_LEAD_TEMPLATE_ID = "anmouchou-team-lead"
+JINMOUCHOU_LEAD_TEMPLATE_ID = "jinmouchou-team-lead"
 TEAM_NAME = "薪莫愁专家团"
 TEAM_DESCRIPTION = (
     "建设工程领域劳务用工合规与穿透式审计专家团（严总揽统筹，协同通必达、"
@@ -202,9 +219,14 @@ def register_builtin_expert_catalog(
     server.expert_catalog.refresh()
     bundled_ids: set[str] | None = getattr(server.expert_catalog, "_bundled_ids", None)
     if isinstance(bundled_ids, set):
+        for non_aec_id in UPSTREAM_NON_AEC_EXPERT_IDS:
+            bundled_ids.discard(non_aec_id)
+        for meta in AEC_EXPERT_CATALOG:
+            if server.expert_catalog.get(meta.slug) is not None:
+                bundled_ids.add(meta.slug)
         for tid in INTERNAL_TEAM_ONLY_TEMPLATE_IDS:
             bundled_ids.discard(tid)
-    logger.info("zeron_xmc: registered built-in expert library %s", resolved)
+    logger.info("zeron_xmc: registered built-in AEC expert library %s", resolved)
     return True
 
 
@@ -212,7 +234,13 @@ TEAM_MEMBER_TEMPLATE_IDS: frozenset[str] = frozenset(
     s.template_id for s in TEAM_MEMBER_SPECS
 )
 INTERNAL_TEAM_ONLY_TEMPLATE_IDS: frozenset[str] = frozenset(
-    {TEAM_LEAD_TEMPLATE_ID, *TEAM_MEMBER_TEMPLATE_IDS}
+    {
+        TEAM_LEAD_TEMPLATE_ID,
+        SUANMOUCHOU_LEAD_TEMPLATE_ID,
+        ANMOUCHOU_LEAD_TEMPLATE_ID,
+        JINMOUCHOU_LEAD_TEMPLATE_ID,
+        *TEAM_MEMBER_TEMPLATE_IDS,
+    }
 )
 
 
@@ -240,6 +268,22 @@ def member_agent_id(user_id: int, slug: str) -> str:
 
 def team_agent_id(user_id: int) -> str:
     return f"xmc-u{int(user_id)}-xinmouchou-team"
+
+
+def aec_expert_agent_id(user_id: int, slug: str) -> str:
+    return f"xmc-u{int(user_id)}-aec-{slug}"
+
+
+def suanmouchou_team_agent_id(user_id: int) -> str:
+    return f"xmc-u{int(user_id)}-suanmouchou-team"
+
+
+def anmouchou_team_agent_id(user_id: int) -> str:
+    return f"xmc-u{int(user_id)}-anmouchou-team"
+
+
+def jinmouchou_team_agent_id(user_id: int) -> str:
+    return f"xmc-u{int(user_id)}-jinmouchou-team"
 
 
 async def _ensure_user_default_assistant(
@@ -338,6 +382,273 @@ async def _ensure_user_default_assistant(
     return assistant_id, created_now
 
 
+async def _provision_team_from_lead_template(
+    registry: Any,
+    *,
+    uid: int,
+    team_id: str,
+    lead_template_id: str,
+    fallback_name: str,
+    fallback_desc: str,
+    fallback_welcome: str,
+    color: str,
+    icon_name: str,
+    member_ids: list[str],
+    lib_dir: Path | None,
+) -> bool:
+    """Create one collaborative Expert Team seeded from *lead_template_id* if missing."""
+    valid_members = [aid for aid in member_ids if registry.get_row(aid) is not None]
+    if registry.get_row(team_id) is not None or len(valid_members) < 2:
+        return False
+
+    lead_soul: str | None = None
+    lead_identity: str | None = None
+    lead_manifest: dict[str, Any] = {}
+    if lib_dir is not None:
+        lead_soul, lead_identity, lead_manifest = _read_template_files(lib_dir, lead_template_id)
+
+    async def _init_team_ws(_row: Any, workspace: Any) -> None:
+        if lead_soul:
+            await workspace.awrite_text("SOUL.md", lead_soul, force=True)
+        if lead_identity:
+            await workspace.awrite_text("IDENTITY.md", lead_identity, force=True)
+        raw_manifest = await workspace.aread_text(TEAM_MANIFEST_WORKSPACE)
+        current: dict[str, Any] = {}
+        if raw_manifest:
+            try:
+                parsed = json.loads(str(raw_manifest))
+                if isinstance(parsed, dict):
+                    current = parsed
+            except ValueError:
+                current = {}
+        merged = dict(lead_manifest)
+        merged.update(current)
+        merged["members"] = list(valid_members)
+        if "quick_prompts" in lead_manifest:
+            merged["quick_prompts"] = lead_manifest["quick_prompts"]
+        if "welcome_message" in lead_manifest:
+            merged["welcome_message"] = lead_manifest["welcome_message"]
+        await workspace.awrite_text(
+            TEAM_MANIFEST_WORKSPACE,
+            json.dumps(merged, ensure_ascii=False, indent=2) + "\n",
+            force=True,
+        )
+
+    await registry.create(
+        AgentCreateSpec(
+            agent_id=team_id,
+            name=fallback_name,
+            user_id=uid,
+            description=fallback_desc,
+            color=color,
+            icon_name=icon_name,
+            welcome_message=fallback_welcome,
+            template_name=lead_template_id,
+            kind=TEAM_KIND,
+            member_ids=valid_members,
+            mcp_servers=[],
+        ),
+        defer_bootstrap=True,
+        workspace_initializer=_init_team_ws,
+    )
+    return True
+
+
+async def _ensure_user_aec_starter_experts_and_teams(
+    server: OctopServer,
+    uid: int,
+    *,
+    migrator: ExtensionMigrator,
+    bundled_experts_dir: str = "",
+) -> bool:
+    """Idempotently provision the 4 flagship standalone AEC construction experts + 2 cross-domain teams."""
+    if server.services is None or server.app_runtime is None:
+        return False
+
+    db = server.services.db
+    state_key = f"{_USER_AEC_STARTER_STATE_PREFIX}{uid}"
+    already = await migrator.arun_with_self_heal(
+        db,
+        lambda: PlatformStateRepo(db).get(state_key) == "1",
+    )
+    if already:
+        return False
+
+    register_builtin_expert_catalog(server, bundled_dir_override=bundled_experts_dir)
+    lib_dir = resolve_bundled_experts_library_dir(bundled_experts_dir)
+    registry = server.app_runtime.agent_registry
+    created_any = False
+
+    for slug in AEC_STARTER_EXPERT_SLUGS:
+        meta = AEC_EXPERTS_BY_SLUG.get(slug)
+        if meta is None:
+            continue
+        aid = aec_expert_agent_id(uid, slug)
+        if registry.get_row(aid) is not None:
+            continue
+        try:
+            await registry.create(
+                AgentCreateSpec(
+                    agent_id=aid,
+                    name=meta.label_zh,
+                    user_id=uid,
+                    description=meta.description_zh,
+                    color=meta.color,
+                    icon_name=meta.icon_name,
+                    welcome_message=meta.welcome_zh,
+                    template_name=meta.slug,
+                ),
+                defer_bootstrap=True,
+            )
+            created_any = True
+            if server.plugin_manager is not None:
+                created_row = registry.get_row(aid)
+                workspace = (
+                    resolve_agent_workspace(registry, created_row)
+                    if created_row is not None
+                    else None
+                )
+                if workspace is not None:
+                    await asyncio.to_thread(
+                        sync_bundled_plugin_skills_to_workspace,
+                        workspace,
+                        global_enabled=server.plugin_manager.global_enabled_map(),
+                        agent_plugins=registry.get_config(aid).get("plugins"),
+                    )
+        except Exception as exc:
+            logger.warning(
+                "zeron_xmc: failed to provision AEC starter expert %s for user_id=%d: %s",
+                aid,
+                uid,
+                exc,
+            )
+
+    # Provision Suanmouchou (签证反索赔审计团) & Anmouchou (安全人证督导团).
+    try:
+        if await _provision_team_from_lead_template(
+            registry,
+            uid=uid,
+            team_id=suanmouchou_team_agent_id(uid),
+            lead_template_id=SUANMOUCHOU_LEAD_TEMPLATE_ID,
+            fallback_name="算莫愁·签证反索赔审计团",
+            fallback_desc="商务造价与劳资实名制跨界专家团，穿透核查零星签证、停工窝工索赔、实名打卡与工种单价审减。",
+            fallback_welcome="你好，我是算莫愁·签证反索赔审计团主理人审必清。请提供现场签证单或窝工索赔资料，我将统筹三位专家为您穿透审减。",
+            color="#d97706",
+            icon_name="candlestick-chart",
+            member_ids=[
+                aec_expert_agent_id(uid, "visa-claim-auditor"),
+                aec_expert_agent_id(uid, "labor-report-officer"),
+                aec_expert_agent_id(uid, "schedule-workforce-planner"),
+            ],
+            lib_dir=lib_dir,
+        ):
+            created_any = True
+    except Exception as exc:
+        logger.warning("zeron_xmc: failed to provision Suanmouchou team for user_id=%d: %s", uid, exc)
+
+    try:
+        if await _provision_team_from_lead_template(
+            registry,
+            uid=uid,
+            team_id=anmouchou_team_agent_id(uid),
+            lead_template_id=ANMOUCHOU_LEAD_TEMPLATE_ID,
+            fallback_name="安莫愁·安全人证督导团",
+            fallback_desc="现场安全 HSE 与劳资实名制跨界督导专家团，闭环核查特种作业持证上岗、班组晨会视觉核点与抢工安全风险。",
+            fallback_welcome="你好，我是安莫愁·安全人证督导团主理人安必守。请提供目标项目或晨会照片，我将统筹安全与劳资专家为您做人证合一巡检。",
+            color="#059669",
+            icon_name="shield-check",
+            member_ids=[
+                aec_expert_agent_id(uid, "safety-cert-inspector"),
+                aec_expert_agent_id(uid, "labor-report-officer"),
+                aec_expert_agent_id(uid, "schedule-workforce-planner"),
+            ],
+            lib_dir=lib_dir,
+        ):
+            created_any = True
+    except Exception as exc:
+        logger.warning("zeron_xmc: failed to provision Anmouchou team for user_id=%d: %s", uid, exc)
+
+    try:
+        if await _provision_team_from_lead_template(
+            registry,
+            uid=uid,
+            team_id=jinmouchou_team_agent_id(uid),
+            lead_template_id=JINMOUCHOU_LEAD_TEMPLATE_ID,
+            fallback_name="进莫愁·工期与劳动力协同履约团",
+            fallback_desc="工程进度与劳资实名制跨界履约专家团，闭环管控关键线路工期偏差、各工种实际出勤缺口与赶工商务成本。",
+            fallback_welcome="你好，我是进莫愁·工期与劳动力协同履约团主理人程必达。请提供关键节点计划与目标项目，我将统筹进度、劳资与商务专家为您推演履约风险。",
+            color="#7c3aed",
+            icon_name="network",
+            member_ids=[
+                aec_expert_agent_id(uid, "schedule-workforce-planner"),
+                aec_expert_agent_id(uid, "labor-report-officer"),
+                aec_expert_agent_id(uid, "visa-claim-auditor"),
+            ],
+            lib_dir=lib_dir,
+        ):
+            created_any = True
+    except Exception as exc:
+        logger.warning("zeron_xmc: failed to provision Jinmouchou team for user_id=%d: %s", uid, exc)
+
+    await migrator.arun_with_self_heal(
+        db,
+        lambda: PlatformStateRepo(db).set(state_key, "1"),
+    )
+    return created_any
+
+
+async def _ensure_user_jinmouchou_team(
+    server: OctopServer,
+    uid: int,
+    *,
+    migrator: ExtensionMigrator,
+    bundled_experts_dir: str = "",
+) -> bool:
+    """Independently ensure the 4th cross-domain team (进莫愁) for upgraded MVP users."""
+    if server.services is None or server.app_runtime is None:
+        return False
+
+    db = server.services.db
+    state_key = f"{_USER_AEC_JINMOUCHOU_STATE_PREFIX}{uid}"
+    already = await migrator.arun_with_self_heal(
+        db,
+        lambda: PlatformStateRepo(db).get(state_key) == "1",
+    )
+    if already:
+        return False
+
+    register_builtin_expert_catalog(server, bundled_dir_override=bundled_experts_dir)
+    lib_dir = resolve_bundled_experts_library_dir(bundled_experts_dir)
+    registry = server.app_runtime.agent_registry
+    created = False
+    try:
+        created = await _provision_team_from_lead_template(
+            registry,
+            uid=uid,
+            team_id=jinmouchou_team_agent_id(uid),
+            lead_template_id=JINMOUCHOU_LEAD_TEMPLATE_ID,
+            fallback_name="进莫愁·工期与劳动力协同履约团",
+            fallback_desc="工程进度与劳资实名制跨界履约专家团，闭环管控关键线路工期偏差、各工种实际出勤缺口与赶工商务成本。",
+            fallback_welcome="你好，我是进莫愁·工期与劳动力协同履约团主理人程必达。请提供关键节点计划与目标项目，我将统筹进度、劳资与商务专家为您推演履约风险。",
+            color="#7c3aed",
+            icon_name="network",
+            member_ids=[
+                aec_expert_agent_id(uid, "schedule-workforce-planner"),
+                aec_expert_agent_id(uid, "labor-report-officer"),
+                aec_expert_agent_id(uid, "visa-claim-auditor"),
+            ],
+            lib_dir=lib_dir,
+        )
+    except Exception as exc:
+        logger.warning("zeron_xmc: failed to provision Jinmouchou team for user_id=%d: %s", uid, exc)
+
+    await migrator.arun_with_self_heal(
+        db,
+        lambda: PlatformStateRepo(db).set(state_key, "1"),
+    )
+    return created
+
+
 def _db_key(server: OctopServer) -> int:
     assert server.services is not None
     return id(server.services.db)
@@ -430,14 +741,31 @@ async def ensure_user_builtin_bundle(
             brand_name=effective_cfg.brand_name,
         )
 
+        # 1d. Always ensure AEC construction site starter experts + Suanmouchou/Anmouchou/Jinmouchou teams.
+        aec_created = await _ensure_user_aec_starter_experts_and_teams(
+            server,
+            uid,
+            migrator=migrator,
+            bundled_experts_dir=bundled_experts_dir,
+        )
+        jinmouchou_created = await _ensure_user_jinmouchou_team(
+            server,
+            uid,
+            migrator=migrator,
+            bundled_experts_dir=bundled_experts_dir,
+        )
+        aec_created = aec_created or jinmouchou_created
+
         already = await migrator.arun_with_self_heal(
             db,
             lambda: PlatformStateRepo(db).get(state_key) == "1",
         )
         if already:
+            if aec_created:
+                await asyncio.to_thread(sync_user_qxb_workspace_files, server, uid)
             cached_users.add(uid)
             return {
-                "provisioned": bool(assistant_created),
+                "provisioned": bool(assistant_created or aec_created),
                 "already_seeded": True,
                 "default_assistant_id": default_aid,
                 "qxb_instance_id": qxb_row.instance_id if qxb_row is not None else None,
@@ -581,7 +909,7 @@ async def ensure_user_builtin_bundle(
             )
 
         return {
-            "provisioned": bool(assistant_created or created_members or team_created),
+            "provisioned": bool(assistant_created or aec_created or created_members or team_created),
             "default_assistant_id": default_aid,
             "team_agent_id": tid if registry.get_row(tid) is not None else None,
             "member_ids": valid_members,

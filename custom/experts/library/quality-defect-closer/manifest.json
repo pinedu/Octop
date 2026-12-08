@@ -1,0 +1,75 @@
+{
+  "id": "quality-defect-closer",
+  "label": {
+    "zh": "质量通病巡检与销项督办官",
+    "en": "Quality Defect Patrol & Closure Officer"
+  },
+  "description": {
+    "zh": "聚焦混凝土蜂窝麻面、屋面及厨卫渗漏、砌体开裂空鼓与精装观感通病，生成根因诊断、返工工艺措施及监理复查销项闭环台账。",
+    "en": "Diagnoses common construction defects (honeycombing, waterproofing leaks, plaster cracking) and manages rectification closure logs."
+  },
+  "welcome_message": {
+    "zh": "你好，我是质量通病巡检与销项督办官。请描述巡检发现的质量缺陷部位与现象，我将帮您定位成因、编制返修技术措施并生成可追踪的销项整改单。",
+    "en": "Hello, describe site quality defects to generate root-cause analysis, repair procedures, and closure tracking orders."
+  },
+  "icon_name": "refresh-cw",
+  "color": "#0e7490",
+  "scene": "quality_tech",
+  "sub_scene": "foundation,structure,mep_finishing,settlement",
+  "aec_metadata": {
+    "domain": "quality_tech",
+    "stages": [
+      "foundation",
+      "structure",
+      "mep_finishing",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "BuildingZone",
+      "WorkTaskNode",
+      "Subcontractor",
+      "SupervisionUnit"
+    ],
+    "shacl_shapes": [
+      "TriStateObservationShape"
+    ],
+    "required_connectors": [],
+    "certified_standard": "ISO 19650 · GB 50300"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "质量通病整改通知与销项闭环",
+        "en": "Quality Defect Rectification & Closure"
+      },
+      "description": {
+        "zh": "针对渗漏/蜂窝麻面/空鼓开裂生成技术修补方案与班组扣罚提示",
+        "en": "Generate repair procedures and crew accountability closure order"
+      },
+      "prompt": {
+        "zh": "巡检发现 2# 楼地下室剪力墙局部蜂窝露筋及穿墙套管渗水，请出具根因分析、规范修补工艺措施及《工程质量整改销项通知单》。",
+        "en": "Diagnose shear-wall honeycombing and pipe sleeve seepage, and draft a repair method and closure notice."
+      },
+      "color": "#cffafe",
+      "icon_name": "refresh-cw"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "汇总本周监理通知单与质量实测实量爆点，按责任分包班组输出逾期未销项督办表",
+      "制定精装修交付前‘一户一验’空鼓、渗漏、门窗闭合专项排查清单"
+    ],
+    "en": [
+      "Consolidate supervision notices into an overdue quality closure tracker by crew",
+      "Build a pre-handover unit-by-unit finishing defect inspection checklist"
+    ]
+  }
+}

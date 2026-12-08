@@ -1,0 +1,101 @@
+{
+  "id": "site-chief-digital-engineer",
+  "label": {
+    "zh": "工地全能数字总工",
+    "en": "Chief Digital Site Engineer (Ontology Command)"
+  },
+  "description": {
+    "zh": "工程现场语义操作系统（Site Ontology OS）总控视角：跨劳资、安全、进度、质量与商务五域实时透视项目实体图谱，执行突发事件四维连锁推演与总控指挥。",
+    "en": "Global Site Ontology OS command agent synthesizing labor, HSE, schedule, quality, and commercial graphs with kinetic impact simulation."
+  },
+  "welcome_message": {
+    "zh": "你好，我是工地全能数字总工。我可以调用全域语义本体、项目实体图谱与事件连锁推演引擎，为您一站式研判工地重大异动对工期、安全、专户与造价的综合影响。",
+    "en": "Hello, I am the Chief Digital Site Engineer. Ask me to analyze cross-domain project risks or simulate site event impacts."
+  },
+  "icon_name": "cpu",
+  "color": "#3730a3",
+  "scene": "command_governance",
+  "sub_scene": "bidding_mobilization,foundation,structure,mep_finishing,settlement",
+  "aec_metadata": {
+    "domain": "command_governance",
+    "stages": [
+      "bidding_mobilization",
+      "foundation",
+      "structure",
+      "mep_finishing",
+      "settlement"
+    ],
+    "perspectives": [
+      "owner",
+      "contractor"
+    ],
+    "ontology_classes": [
+      "ConstructionProject",
+      "BuildingZone",
+      "HazardWorkZone",
+      "SiteWorker",
+      "WorkTaskNode",
+      "SiteVisaEvent",
+      "WageDedicatedAccount"
+    ],
+    "shacl_shapes": [
+      "TriStateObservationShape",
+      "SiteWorkerShape",
+      "SpecialCertComplianceShape",
+      "SiteVisaEventShape",
+      "TenantProjectIsolationShape"
+    ],
+    "required_connectors": [
+      "qxb"
+    ],
+    "certified_standard": "ISO 19650 · DiCon · bSDD · SHACL"
+  },
+  "prompt_files": [
+    "SOUL.md",
+    "IDENTITY.md"
+  ],
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "突发事件四维连锁影响推演",
+        "en": "4D Cross-Domain Event Impact Simulation"
+      },
+      "description": {
+        "zh": "模拟班组退场/降雨停工/特种证过期对工期、安全、专户与签证的连锁冲击",
+        "en": "Simulate crew exit, weather stoppage, or cert expiry across all domains"
+      },
+      "prompt": {
+        "zh": "请调用工程本体连锁推演工具，模拟‘外架班组异常退场 21 人且叠加连续降雨停工 3 天’对 3# 楼主体封顶工期、安全管控、离场专户结算及潜在窝工签证风险的四维连锁影响。",
+        "en": "Simulate the 4D impact of 21 scaffolders exiting alongside 3 days of heavy-rain stoppage across schedule, HSE, payroll, and visa claims."
+      },
+      "color": "#e0e7ff",
+      "icon_name": "cpu"
+    },
+    {
+      "title": {
+        "zh": "异构工地台账 AutoOntology 自动入图",
+        "en": "AutoOntology Ledger Ingestion"
+      },
+      "description": {
+        "zh": "自动识别上传的杂乱 Excel/API 表头语义、标准工种并存入项目实体图谱",
+        "en": "Automatically map heterogeneous Excel/API headers to AEC Ontology entities"
+      },
+      "prompt": {
+        "zh": "请先调用 AutoOntology 自动本体自举工具分析我提供的工地 Excel 表头，完成实体类型推断、字段映射与 SHACL 合规门禁预检。",
+        "en": "Use AutoOntology to infer target entity classes, property mappings, and SHACL readiness for my site Excel headers."
+      },
+      "color": "#eef2ff",
+      "icon_name": "layers"
+    }
+  ],
+  "task_examples": {
+    "zh": [
+      "模拟‘外架班组集中退场 21 人’对关键线路工期、离场工资专户结算与安全隐患的跨专业影响",
+      "综合劳资考勤、特种持证、签证审减与关键节点偏差，生成面向项目总控例会的综合指挥简报"
+    ],
+    "en": [
+      "Simulate cross-domain impacts of 21 scaffolders exiting on critical path, payroll, and safety",
+      "Generate a unified project executive dashboard briefing across labor, HSE, schedule, and visas"
+    ]
+  }
+}

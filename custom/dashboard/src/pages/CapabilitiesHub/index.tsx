@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Empty, Segmented, Select, Spin } from "antd";
-import { GraduationCap, Link2, Puzzle, Sparkles } from "lucide-react";
+import { Cpu, GraduationCap, Link2, Puzzle, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useAgent } from "@/context/AgentContext";
@@ -17,8 +17,9 @@ const ExpertsPage = lazy(() => import("@upstream/pages/Experts/index.tsx"));
 const ConnectorsPage = lazy(
   () => import("@upstream/pages/Agent/Connectors/index.tsx"),
 );
+const OntoStudioPage = lazy(() => import("@custom/pages/OntoStudio"));
 
-export type HubTab = "experts" | "skills" | "connectors";
+export type HubTab = "experts" | "skills" | "connectors" | "ontology";
 type SkillSubMode = "skills" | "plugins";
 
 function CapabilitiesSkillsPane() {
@@ -223,17 +224,31 @@ export default function CapabilitiesHubPage({
         ),
       });
     }
+    list.push({
+      value: "ontology",
+      label: (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Cpu size={14} strokeWidth={1.9} />
+          <span>{t("capabilitiesHub.tabOntology", "语义本体台")}</span>
+        </span>
+      ),
+    });
     return list;
   }, [canConnectors, canExperts, canSkills, t]);
 
   const rawTab = searchParams.get("tab");
   const requested: HubTab =
-    rawTab === "connectors" || rawTab === "skills" || rawTab === "experts"
+    rawTab === "connectors" ||
+    rawTab === "skills" ||
+    rawTab === "experts" ||
+    rawTab === "ontology"
       ? rawTab
       : defaultTab;
 
   const activeTab: HubTab =
-    requested === "skills" && canSkills
+    requested === "ontology"
+      ? "ontology"
+      : requested === "skills" && canSkills
       ? "skills"
       : requested === "connectors" && canConnectors
       ? "connectors"
@@ -241,11 +256,15 @@ export default function CapabilitiesHubPage({
       ? "experts"
       : canSkills
       ? "skills"
-      : "connectors";
+      : canConnectors
+      ? "connectors"
+      : "ontology";
 
   const handleTabChange = (next: string | number) => {
     const tab: HubTab =
-      next === "connectors"
+      next === "ontology"
+        ? "ontology"
+        : next === "connectors"
         ? "connectors"
         : next === "skills"
         ? "skills"
@@ -291,7 +310,9 @@ export default function CapabilitiesHubPage({
           }
         >
           <div className={styles.hubPane}>
-            {activeTab === "connectors" ? (
+            {activeTab === "ontology" ? (
+              <OntoStudioPage />
+            ) : activeTab === "connectors" ? (
               <ConnectorsPage />
             ) : activeTab === "skills" ? (
               <CapabilitiesSkillsPane />
