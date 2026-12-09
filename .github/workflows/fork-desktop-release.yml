@@ -1,0 +1,523 @@
+name: Fork Windows Desktop Release (ZERON 薪莫愁)
+
+# 构建并发布 ZERON 薪莫愁 Windows 桌面端安装包（NSIS .exe）到 GitHub Releases：
+#   - 轻量企业客户端（remote）：无本地 Python/SQLite，启动直连中心服务端；
+#     默认服务端地址优先读取 workflow_dispatch 的 server_url，其次仓库变量 ZERON_DESKTOP_SERVER_URL，均未配置则留空。
+#   - 本地单机版（local / -LocalSidecar）：内置自定义 Dashboard + 便携 Python 运行时 + zeron-xmc-ext 扩展。
+#
+# 命名与上游隔离规范：
+#   - 仅使用 fork-v* 标签（例如 fork-v0.1.0），绝不触发或污染上游 v* 标签与 main 分支。
+#   - 严禁修改任何上游源码文件（0-diff against origin/main）。
+
+on:
+  push:
+    tags:
+      - "fork-v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (must start with fork-v, e.g. fork-v0.1.0; empty uses fork-v<custom/VERSION>)"
+        required: false
+        default: ""
+        type: string
+      modes:
+        description: "Windows installer modes to build"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - remote
+          - local
+      arch:
+        description: "Windows target architecture"
+        required: true
+        default: "amd64"
+        type: choice
+        options:
+          - amd64
+          - arm64
+      server_url:
+        description: "Default enterprise ServerUrl for remote mode (overrides repo variable ZERON_DESKTOP_SERVER_URL; empty = prompt user on first launch)"
+        required: false
+        default: ""
+        type: string
+      publish_release:
+        description: "Publish installers to GitHub Release"
+        required: false
+        default: true
+        type: boolean
+      prerelease:
+        description: "Mark GitHub Release as pre-release (auto-enabled for alpha/beta/rc versions)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PBS_BASE_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20251209
+  PBS_TAG: "20251209"
+  PBS_PY: "3.12.12"
+
+jobs:
+  resolve:
+    name: Resolve Release Metadata
+    runs-on: ubuntu-24.04
+    outputs:
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      version: ${{ steps.meta.outputs.version }}
+      arch: ${{ steps.meta.outputs.arch }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      needs_dashboard: ${{ steps.meta.outputs.needs_dashboard }}
+      publish_release: ${{ steps.meta.outputs.publish_release }}
+      matrix: ${{ steps.meta.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: meta
+        name: Resolve version, tag, and build matrix
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_STR: ${{ github.ref }}
+          GITHUB_REF_NAME_STR: ${{ github.ref_name }}
+          INPUT_RELEASE_TAG: ${{ github.event.inputs.release_tag }}
+          INPUT_MODES: ${{ github.event.inputs.modes }}
+          INPUT_ARCH: ${{ github.event.inputs.arch }}
+          INPUT_PUBLISH: ${{ github.event.inputs.publish_release }}
+          INPUT_PRERELEASE: ${{ github.event.inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+          import sys
+
+          event_name = os.environ["EVENT_NAME"]
+          ref = os.environ["GITHUB_REF_STR"]
+          ref_name = os.environ["GITHUB_REF_NAME_STR"]
+          input_tag = os.environ.get("INPUT_RELEASE_TAG", "").strip()
+          input_modes = (os.environ.get("INPUT_MODES") or "both").strip().lower()
+          arch = (os.environ.get("INPUT_ARCH") or "amd64").strip().lower()
+          input_publish = os.environ.get("INPUT_PUBLISH", "true").strip().lower()
+          input_prerelease = os.environ.get("INPUT_PRERELEASE", "false").strip().lower()
+
+          if arch not in ("amd64", "arm64"):
+              sys.exit(f"Unsupported Windows arch: {arch!r}")
+
+          custom_ver = pathlib.Path("custom/VERSION").read_text(encoding="utf-8").strip()
+          if not custom_ver:
+              sys.exit("custom/VERSION is empty")
+
+          if event_name == "push" and ref.startswith("refs/tags/fork-v"):
+              release_tag = ref_name
+          elif input_tag:
+              release_tag = input_tag
+          else:
+              release_tag = f"fork-v{custom_ver}"
+
+          if not release_tag.startswith("fork-v"):
+              sys.exit(
+                  f"Release tag must start with 'fork-v' to stay isolated from upstream v* tags; got: {release_tag!r}"
+              )
+
+          version = release_tag[len("fork-v"):]
+          if not re.fullmatch(r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+|-(?:alpha|beta|rc)\.\d+)?", version):
+              sys.exit(
+                  f"Unsupported ZERON release version derived from {release_tag!r}: {version!r}"
+              )
+
+          if event_name == "push":
+              selected_modes = ["remote", "local"]
+              publish_release = True
+          else:
+              if input_modes == "both":
+                  selected_modes = ["remote", "local"]
+              elif input_modes in ("remote", "local"):
+                  selected_modes = [input_modes]
+              else:
+                  sys.exit(f"Unsupported modes selection: {input_modes!r}")
+              publish_release = input_publish == "true"
+
+          is_prerelease = (
+              input_prerelease == "true"
+              or bool(re.search(r"(?:-(?:alpha|beta|rc)\.\d+|(?:a|b|rc)\d+)$", version))
+          )
+
+          runner = "windows-11-arm" if arch == "arm64" else "windows-latest"
+          matrix_entries = []
+          for mode in selected_modes:
+              if mode == "remote":
+                  artifact_name = f"ZERON-XinMoChou-desktop-windows-{arch}-{version}.exe"
+                  label = "Enterprise Client (remote)"
+              else:
+                  artifact_name = f"ZERON-XinMoChou-desktop-standalone-windows-{arch}-{version}.exe"
+                  label = "Standalone Sidecar (local)"
+              matrix_entries.append(
+                  {
+                      "mode": mode,
+                      "label": label,
+                      "arch": arch,
+                      "runner": runner,
+                      "artifact_name": artifact_name,
+                  }
+              )
+
+          needs_dashboard = "local" in selected_modes
+          matrix_json = json.dumps({"include": matrix_entries}, separators=(",", ":"))
+
+          outputs = {
+              "release_tag": release_tag,
+              "version": version,
+              "arch": arch,
+              "is_prerelease": "true" if is_prerelease else "false",
+              "needs_dashboard": "true" if needs_dashboard else "false",
+              "publish_release": "true" if publish_release else "false",
+              "matrix": matrix_json,
+          }
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              for k, v in outputs.items():
+                  fh.write(f"{k}={v}\n")
+
+          for k, v in outputs.items():
+              print(f"{k}={v}")
+          PY
+
+  build-dashboard:
+    name: Build Custom Dashboard (Node 20)
+    needs: [resolve]
+    if: needs.resolve.outputs.needs_dashboard == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dashboard dependencies
+        working-directory: dashboard
+        run: npm ci
+
+      - name: Typecheck custom dashboard overlay
+        working-directory: dashboard
+        run: npx tsc -p ../custom/dashboard/tsconfig.json --noEmit
+
+      - name: Build custom dashboard into src/octop/dashboard
+        working-directory: dashboard
+        env:
+          NODE_ENV: production
+          NODE_OPTIONS: "--max-old-space-size=4096"
+        run: npx vite build --config ../custom/dashboard/vite.config.ts
+
+      - name: Verify ZERON 薪莫愁 branding in dashboard output
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          dist_dir = pathlib.Path("src/octop/dashboard")
+          index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+          manifest_text = (dist_dir / "manifest.json").read_text(encoding="utf-8")
+          manifest = json.loads(manifest_text)
+
+          errors = []
+          if "ZERON 薪莫愁" not in index_html:
+              errors.append("index.html missing 'ZERON 薪莫愁'")
+          if "<title>Octop</title>" in index_html:
+              errors.append("index.html still contains upstream '<title>Octop</title>'")
+          if "#e85d75" in index_html.lower():
+              errors.append("index.html still contains upstream '#e85d75'")
+          if "ZERON 薪莫愁" not in manifest_text:
+              errors.append(f"manifest.json missing 'ZERON 薪莫愁' (name={manifest.get('name')!r})")
+
+          if errors:
+              for err in errors:
+                  print(f"FAIL: {err}", file=sys.stderr)
+              sys.exit(1)
+
+          print("PASS: ZERON 薪莫愁 dashboard branding verified.")
+          PY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zeron-dashboard-dist
+          path: src/octop/dashboard/
+          if-no-files-found: error
+          retention-days: 7
+
+  build-win:
+    name: "Windows ${{ matrix.arch }} (${{ matrix.mode }})"
+    needs: [resolve, build-dashboard]
+    if: >-
+      always() &&
+      !cancelled() &&
+      needs.resolve.result == 'success' &&
+      (needs.build-dashboard.result == 'success' || needs.build-dashboard.result == 'skipped')
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - name: Preserve LF line endings on Windows checkout
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v5
+
+      - name: Download built custom dashboard (local mode)
+        if: matrix.mode == 'local'
+        uses: actions/download-artifact@v8
+        with:
+          name: zeron-dashboard-dist
+          path: src/octop/dashboard
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.15.0
+          run_install: false
+
+      - name: Cache python-build-standalone archive (local mode)
+        if: matrix.mode == 'local'
+        continue-on-error: true
+        uses: actions/cache@v5
+        with:
+          path: desktop/portable/.cache
+          key: zeron-pbs-${{ env.PBS_TAG }}-${{ env.PBS_PY }}-windows-${{ matrix.arch }}
+
+      - name: Install Electron shell dependencies
+        working-directory: desktop/src
+        shell: pwsh
+        run: pnpm install --frozen-lockfile
+
+      - name: Run ZERON custom desktop unit tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tests = @(Get-ChildItem -Path "custom/desktop/tests" -Filter "*.test.ts" -File | Sort-Object Name | ForEach-Object { $_.FullName })
+          if ($tests.Count -eq 0) {
+            throw "No custom desktop tests found under custom/desktop/tests"
+          }
+          & node --experimental-strip-types --import ./desktop/src/scripts/register-extensionless-ts.mjs --test @tests
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Build Windows NSIS installer (${{ matrix.mode }})
+        shell: pwsh
+        env:
+          BUILD_MODE: ${{ matrix.mode }}
+          BUILD_ARCH: ${{ matrix.arch }}
+          BUILD_VERSION: ${{ needs.resolve.outputs.version }}
+          CONFIGURED_SERVER_URL: ${{ github.event.inputs.server_url || vars.ZERON_DESKTOP_SERVER_URL || '' }}
+          PBS_BASE_URL_ARG: ${{ env.PBS_BASE_URL }}
+          PBS_TAG_ARG: ${{ env.PBS_TAG }}
+          PBS_PY_ARG: ${{ env.PBS_PY }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $buildArgs = @{
+            Arch            = $env:BUILD_ARCH
+            Version         = $env:BUILD_VERSION
+            SkipInstallDeps = $true
+          }
+          if ($env:BUILD_MODE -eq "local") {
+            $buildArgs.LocalSidecar  = $true
+            $buildArgs.SkipDashboard = $true
+            $buildArgs.PbsBaseUrl    = $env:PBS_BASE_URL_ARG
+            $buildArgs.PbsTag        = $env:PBS_TAG_ARG
+            $buildArgs.PbsPy         = $env:PBS_PY_ARG
+          } else {
+            $serverUrl = ($env:CONFIGURED_SERVER_URL ?? "").Trim()
+            if (-not [string]::IsNullOrWhiteSpace($serverUrl)) {
+              $buildArgs.ServerUrl = $serverUrl
+              Write-Host "Using configured default ServerUrl for remote client."
+            } else {
+              Write-Host "No default ServerUrl configured (user will enter server URL on first launch)."
+            }
+          }
+          & .\custom\scripts\build-desktop-win.ps1 @buildArgs
+
+      - name: Stage release installer & record checksum
+        shell: pwsh
+        env:
+          BUILD_ARCH: ${{ matrix.arch }}
+          BUILD_VERSION: ${{ needs.resolve.outputs.version }}
+          ARTIFACT_NAME: ${{ matrix.artifact_name }}
+          BUILD_LABEL: ${{ matrix.label }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $srcDir = Join-Path (Get-Location) "custom\desktop\release"
+          $expectedSrc = Join-Path $srcDir "ZERON-XinMoChou-desktop-windows-$($env:BUILD_ARCH)-$($env:BUILD_VERSION).exe"
+          if (-not (Test-Path -LiteralPath $expectedSrc)) {
+            $found = Get-ChildItem -Path $srcDir -Filter "ZERON-XinMoChou-desktop-*.exe" -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if (-not $found) {
+              throw "Built NSIS installer .exe not found under $srcDir"
+            }
+            $expectedSrc = $found.FullName
+          }
+
+          $stageDir = Join-Path (Get-Location) "release-staging"
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          $destExe = Join-Path $stageDir $env:ARTIFACT_NAME
+          Copy-Item -Force -LiteralPath $expectedSrc -Destination $destExe
+
+          $item = Get-Item -LiteralPath $destExe
+          if ($item.Length -lt 10MB) {
+            throw "Installer looks unexpectedly small ($($item.Length) bytes): $destExe"
+          }
+          $sizeMb = [math]::Round($item.Length / 1MB, 2)
+          $sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $destExe).Hash.ToLowerInvariant()
+
+          Write-Host "Staged : $destExe ($sizeMb MB)"
+          Write-Host "SHA256 : $sha256"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value @(
+            "### $($env:BUILD_LABEL)"
+            "- **File**: ``$($env:ARTIFACT_NAME)``"
+            "- **Size**: ${sizeMb} MB"
+            "- **SHA-256**: ``$sha256``"
+          )
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: release-staging/${{ matrix.artifact_name }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-release:
+    name: "Publish GitHub Release (${{ needs.resolve.outputs.release_tag }})"
+    needs: [resolve, build-win]
+    if: >-
+      needs.build-win.result == 'success' &&
+      needs.resolve.outputs.publish_release == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ZERON-XinMoChou-desktop-*
+          path: release-assets
+          merge-multiple: true
+          skip-decompress: true
+
+      - name: Verify installers, generate SHA256SUMS.txt & release notes
+        env:
+          RELEASE_TAG: ${{ needs.resolve.outputs.release_tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          ARCH: ${{ needs.resolve.outputs.arch }}
+          COMMIT_SHA: ${{ github.sha }}
+          SERVER_URL_CONFIGURED: ${{ (github.event.inputs.server_url != '' || vars.ZERON_DESKTOP_SERVER_URL != '') && 'yes' || 'no' }}
+        run: |
+          set -euo pipefail
+          ls -lh release-assets/
+
+          if find release-assets -mindepth 1 -maxdepth 1 -type d | grep -q .; then
+            echo "Unexpected directory inside release-assets/; refusing incomplete publish." >&2
+            find release-assets -mindepth 1 -maxdepth 1 -print
+            exit 1
+          fi
+
+          shopt -s nullglob
+          exe_files=(release-assets/*.exe)
+          if [ "${#exe_files[@]}" -eq 0 ]; then
+            echo "No .exe installers found in release-assets/." >&2
+            exit 1
+          fi
+
+          (cd release-assets && sha256sum *.exe > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+
+          UPSTREAM_VER="$(sed -nE 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' pyproject.toml | head -1)"
+          SHORT_SHA="${COMMIT_SHA:0:8}"
+
+          python3 - <<'PY'
+          import os
+          import pathlib
+
+          release_tag = os.environ["RELEASE_TAG"]
+          version = os.environ["VERSION"]
+          arch = os.environ["ARCH"]
+          short_sha = os.environ["COMMIT_SHA"][:8]
+          upstream_ver = ""
+          for line in pathlib.Path("pyproject.toml").read_text(encoding="utf-8").splitlines():
+              if line.strip().startswith("version") and "=" in line:
+                  upstream_ver = line.split("=", 1)[1].strip().strip('"')
+                  break
+
+          server_hint = (
+              "已通过仓库变量 `ZERON_DESKTOP_SERVER_URL` / 发布参数预置默认服务端地址（安装后仍可在菜单或托盘切换）。"
+              if os.environ.get("SERVER_URL_CONFIGURED") == "yes"
+              else "未预置默认服务端地址，首次启动时由用户输入企业中心服务端地址（支持随时切换）。"
+          )
+
+          sums_path = pathlib.Path("release-assets/SHA256SUMS.txt")
+          rows = []
+          for line in sums_path.read_text(encoding="utf-8").splitlines():
+              if not line.strip():
+                  continue
+              digest, fname = line.split(None, 1)
+              fpath = pathlib.Path("release-assets") / fname
+              size_mb = fpath.stat().st_size / (1024 * 1024)
+              if "-standalone-" in fname:
+                  edition = "本地单机版（内置便携 Python 运行时 + 定制前端）"
+              else:
+                  edition = "轻量企业客户端（直连中心服务端，无本地 Python/SQLite）"
+              rows.append(f"| `{fname}` | {edition} | {size_mb:.1f} MB | `{digest}` |")
+
+          notes = [
+              f"## ZERON 薪莫愁 Windows 桌面端 `{release_tag}`",
+              "",
+              f"- **版本**：`{version}`（基于上游 `TencentCloud/Octop` `{upstream_ver}`，上游源码 0 改动）",
+              f"- **构建提交**：`{short_sha}`（分支 `custom/main`）",
+              f"- **目标架构**：Windows `{arch}`（NSIS 安装包，内置 PerMonitorV2 现代安装/卸载向导，支持 `/S` 静默部署）",
+              f"- **企业客户端默认服务端**：{server_hint}",
+              "",
+              "### 安装包清单与校验（SHA-256）",
+              "",
+              "| 文件名 | 版本说明 | 大小 | SHA-256 |",
+              "| --- | --- | ---: | --- |",
+              *rows,
+              "",
+              "### 使用说明",
+              "",
+              "- **轻量企业客户端**（`ZERON-XinMoChou-desktop-windows-*.exe`）：推荐企业日常使用，体积轻量，启动后直连中心服务端 `/login`，可在菜单「平台 → 切换企业服务器地址」或系统托盘切换服务端。",
+              "- **本地单机版**（`ZERON-XinMoChou-desktop-standalone-windows-*.exe`）：内置完整便携 Python 运行时与 `zeron-xmc-ext` 扩展，适合无中心服务器环境单机体验。",
+              "- 完整校验文件见附件 `SHA256SUMS.txt`。",
+          ]
+          pathlib.Path("release-notes.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
+          PY
+          cat release-notes.md
+
+      - name: Upload installers to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.resolve.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: "ZERON 薪莫愁 v${{ needs.resolve.outputs.version }}"
+          body_path: release-notes.md
+          prerelease: ${{ needs.resolve.outputs.is_prerelease == 'true' }}
+          files: release-assets/*
+          fail_on_unmatched_files: true
+          generate_release_notes: false
