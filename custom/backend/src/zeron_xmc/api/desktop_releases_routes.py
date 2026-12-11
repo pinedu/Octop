@@ -36,14 +36,16 @@ def build_desktop_releases_router(
     )
     async def get_latest_desktop_release(
         server: Annotated[OctopServer, Depends(get_server)],
-        edition: DesktopEdition = Query(
-            default="remote",
-            description="Desktop client edition: 'remote' (enterprise) or 'local' (standalone).",
-        ),
-        platform: str = Query(default="windows", max_length=32),
-        arch: str = Query(default="amd64", max_length=32),
-        include_prerelease: bool = Query(default=False),
-        refresh: bool = Query(default=False),
+        edition: Annotated[
+            DesktopEdition,
+            Query(
+                description="Desktop client edition: 'remote' (enterprise) or 'local' (standalone).",
+            ),
+        ] = "remote",
+        platform: Annotated[str, Query(max_length=32)] = "windows",
+        arch: Annotated[str, Query(max_length=32)] = "amd64",
+        include_prerelease: Annotated[bool, Query()] = False,
+        refresh: Annotated[bool, Query()] = False,
     ) -> dict[str, Any]:
         cfg = config_provider(server)
         return await proxy.get_latest_payload(
