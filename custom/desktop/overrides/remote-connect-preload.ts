@@ -51,8 +51,34 @@ export interface DesktopWindowChromeTheme {
 export type DesktopWindowCommandId =
   | "reload"
   | "switch-server"
+  | "check-updates"
+  | "install-update"
   | "about"
   | "quit";
+
+export type DesktopUpdatePhase =
+  | "idle"
+  | "checking"
+  | "downloading"
+  | "verifying"
+  | "ready"
+  | "installing"
+  | "up-to-date"
+  | "error";
+
+export interface DesktopUpdateState {
+  phase: DesktopUpdatePhase;
+  currentVersion: string;
+  latestVersion: string | null;
+  releaseTag: string | null;
+  releaseNotes: string | null;
+  progress: number | null;
+  downloadedBytes: number;
+  totalBytes: number;
+  error: string | null;
+  checkedAt: number | null;
+  manual: boolean;
+}
 
 function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
   const listener = (_event: IpcRendererEvent, payload: T) => cb(payload);
@@ -68,6 +94,17 @@ const windowControlsBridge = {
     ipcRenderer.invoke("zeron:desktop:window-is-maximized"),
   onMaximizedChange: (cb: (maximized: boolean) => void): (() => void) =>
     subscribe<boolean>("zeron:desktop:window-maximized", cb),
+};
+
+const updaterBridge = {
+  getState: (): Promise<DesktopUpdateState | null> =>
+    ipcRenderer.invoke("zeron:desktop:update-get-state"),
+  checkForUpdates: (): Promise<DesktopUpdateState | null> =>
+    ipcRenderer.invoke("zeron:desktop:update-check"),
+  installAndRestart: (): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke("zeron:desktop:update-install"),
+  onStateChange: (cb: (state: DesktopUpdateState) => void): (() => void) =>
+    subscribe<DesktopUpdateState>("zeron:desktop:update-state", cb),
 };
 
 contextBridge.exposeInMainWorld("zeronConnect", {
@@ -116,6 +153,8 @@ contextBridge.exposeInMainWorld("zeronDesktop", {
     subscribe<boolean>("zeron:desktop:window-fullscreen", cb),
 
   windowControls: windowControlsBridge,
+
+  updater: updaterBridge,
 
   getDeviceInfo: (): Promise<DesktopDeviceInfo> =>
     ipcRenderer.invoke("zeron:desktop:device-info"),
@@ -219,3 +258,5 @@ contextBridge.exposeInMainWorld("zeronDesktop", {
     ): (() => void) => subscribe("zeron:desktop:term-exit", cb),
   },
 });
+
+contextBridge.exposeInMainWorld("zeronUpdater", updaterBridge);

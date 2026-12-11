@@ -66,11 +66,19 @@ html:root[data-theme="dark"] {
     box-shadow 0.2s ease;
 }
 
-/* When the dedicated 32px Windows/Linux caption row sits above #octop-stage,
-   native window controls stay strictly inside #octop-chrome and never overlap
-   page headers or dock toolbars inside #octop-stage. */
-html[data-octop-caption-row] #octop-stage {
-  --window-controls-inset-end: 0px;
+/* Frameless Linux desktop window controls float transparently at top-right
+   without reserving a dedicated 32px caption row. */
+html[data-octop-desktop-chrome="windows"] .octop-linux-controls--floating {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 32px;
+  z-index: 11000;
+  background: transparent;
+}
+
+html[data-zeron-login-dark] .octop-linux-controls--floating button {
+  color: rgba(255, 255, 255, 0.84);
 }
 
 /* Non-invasively hide hardcoded upstream GitHub / octop.cloud / download.octop.cloud links

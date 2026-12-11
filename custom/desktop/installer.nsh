@@ -170,7 +170,7 @@ zeron_fin_done:
         Pop $2
         ${If} $2 == 0
           ${If} ${isUpdated}
-          ${AndIf} $1 < 40
+          ${AndIf} $1 < 60
             IntOp $1 $1 + 1
             Sleep 250
             ${Continue}
@@ -263,6 +263,11 @@ zeron_fin_done:
       ${AndIf} ${FileExists} "$newDesktopLink"
         WinShell::UninstShortcut "$newDesktopLink"
         Delete "$newDesktopLink"
+      ${EndIf}
+    ${ElseIf} ${isUpdated}
+      ; Silent auto-update: refresh an existing desktop shortcut without resurrecting a removed one
+      ${If} ${FileExists} "$newDesktopLink"
+        !insertmacro zeronWriteDesktopShortcut
       ${EndIf}
     ${Else}
       !insertmacro zeronWriteDesktopShortcut

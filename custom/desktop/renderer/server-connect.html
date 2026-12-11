@@ -8,70 +8,29 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
     />
     <title>ZERON 薪莫愁</title>
-    <script>
-      (function () {
-        var dark = false;
-        try {
-          dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        } catch (e) {}
-        document.documentElement.setAttribute(
-          "data-theme",
-          dark ? "dark" : "light",
-        );
-      })();
-    </script>
     <style>
-      :root,
-      html[data-theme="light"] {
-        color-scheme: light;
-        --bg: #f3f6fb;
-        --bar-bg: #f8fafd;
-        --card: #ffffff;
-        --elevated: #ffffff;
-        --border: #e4e9f2;
-        --text: #111827;
-        --text-secondary: #4b5563;
-        --muted: #6b7280;
-        --tertiary: #9ca3af;
-        --primary: #1677ff;
-        --primary-hover: #0958d9;
-        --hover: rgba(22, 119, 255, 0.08);
-        --danger: #ef4444;
-        --danger-bg: #fff2f0;
-        --danger-border: #ffccc7;
-        --danger-text: #cf1322;
-        --ok-bg: #f6ffed;
-        --ok-border: #b7eb8f;
-        --ok-text: #389e0d;
-        --shadow-card: 0 20px 50px -24px rgba(15, 23, 42, 0.2);
-        --shadow-menu: 0 10px 28px rgba(15, 23, 42, 0.14),
-          0 2px 6px rgba(15, 23, 42, 0.06);
+      @property --beam-angle {
+        syntax: "<angle>";
+        initial-value: 0deg;
+        inherits: false;
       }
 
-      html[data-theme="dark"] {
-        color-scheme: dark;
-        --bg: #0b0f17;
-        --bar-bg: #101623;
-        --card: #141a26;
-        --elevated: #1a2130;
-        --border: rgba(148, 163, 184, 0.14);
-        --text: rgba(255, 255, 255, 0.92);
-        --text-secondary: rgba(255, 255, 255, 0.68);
-        --muted: rgba(255, 255, 255, 0.56);
-        --tertiary: rgba(255, 255, 255, 0.38);
-        --primary: #4096ff;
-        --primary-hover: #69b1ff;
-        --hover: rgba(64, 150, 255, 0.12);
-        --danger: #f87171;
-        --danger-bg: rgba(239, 68, 68, 0.14);
-        --danger-border: rgba(239, 68, 68, 0.35);
-        --danger-text: #fca5a5;
-        --ok-bg: rgba(34, 197, 94, 0.14);
-        --ok-border: rgba(34, 197, 94, 0.35);
-        --ok-text: #86efac;
-        --shadow-card: 0 24px 60px -24px rgba(0, 0, 0, 0.6);
-        --shadow-menu: 0 14px 36px rgba(0, 0, 0, 0.52),
-          0 2px 8px rgba(0, 0, 0, 0.32);
+      @keyframes spinBeam {
+        from {
+          --beam-angle: 0deg;
+        }
+        to {
+          --beam-angle: 360deg;
+        }
+      }
+
+      @keyframes ctaSheen {
+        0% {
+          transform: translateX(-160%) skewX(-20deg);
+        }
+        100% {
+          transform: translateX(260%) skewX(-20deg);
+        }
       }
 
       * {
@@ -82,154 +41,45 @@
       body {
         margin: 0;
         padding: 0;
+        width: 100%;
         height: 100%;
         overflow: hidden;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
           "Microsoft YaHei", sans-serif;
-        background: var(--bg);
-        color: var(--text);
-        display: flex;
-        flex-direction: column;
-        transition: background 0.18s ease, color 0.18s ease;
+        background: #03060e;
+        color: #f5f7fa;
+        -webkit-font-smoothing: antialiased;
       }
 
-      .titlebar {
-        position: relative;
-        flex: 0 0 32px;
-        height: 32px;
-        display: flex;
-        align-items: center;
-        padding: 0 138px 0 6px;
-        background: var(--bar-bg);
-        background: color-mix(in srgb, var(--primary) 3.5%, var(--bar-bg));
-        border-bottom: 1px solid var(--border);
-        -webkit-app-region: drag;
-        user-select: none;
-        transition: background 0.18s ease, border-color 0.18s ease;
-      }
-
-      html[data-theme="dark"] .titlebar {
-        background: color-mix(in srgb, var(--primary) 5%, var(--bar-bg));
-      }
-
-      html[data-platform="mac"] .titlebar {
-        flex-basis: 28px;
-        height: 28px;
-        padding: 0 12px 0 76px;
-        border-bottom: none;
-        background: transparent;
-      }
-
-      html[data-platform="mac"] .brand-trigger {
-        display: none;
-      }
-
-      .brand-trigger {
-        -webkit-app-region: no-drag;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        height: 24px;
-        padding: 0 7px 0 6px;
-        border: 0;
-        border-radius: 6px;
-        background: transparent;
-        color: var(--text-secondary);
-        font-family: inherit;
-        font-size: 12px;
-        font-weight: 500;
-        line-height: 1;
-        cursor: default;
-        transition: background 0.14s ease, color 0.14s ease;
-      }
-
-      .brand-trigger:hover,
-      .brand-trigger[aria-expanded="true"] {
-        background: var(--hover);
-        color: var(--text);
-      }
-
-      .brand-trigger svg.mark {
-        width: 15px;
-        height: 15px;
-        border-radius: 4px;
-        flex-shrink: 0;
-        display: block;
-      }
-
-      .brand-trigger svg.chevron {
-        width: 12px;
-        height: 12px;
-        color: var(--tertiary);
-        transition: transform 0.16s ease, color 0.14s ease;
-      }
-
-      .brand-trigger[aria-expanded="true"] svg.chevron {
-        transform: rotate(180deg);
-        color: var(--text-secondary);
-      }
-
-      .brand-menu {
+      /* Invisible frameless top drag band — zero visual header bar */
+      .drag-band {
         position: fixed;
-        top: 37px;
-        left: 6px;
-        z-index: 12000;
-        min-width: 184px;
-        padding: 5px;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        background: var(--elevated);
-        box-shadow: var(--shadow-menu);
-        display: none;
-        flex-direction: column;
-        -webkit-app-region: no-drag;
-      }
-
-      .brand-menu.open {
-        display: flex;
-      }
-
-      .menu-btn {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
+        top: 0;
+        left: 0;
+        right: 138px;
         height: 32px;
-        padding: 0 10px;
-        border: 0;
-        border-radius: 7px;
-        background: transparent;
-        color: var(--text);
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 450;
-        text-align: left;
-        cursor: pointer;
-        transition: background 0.12s ease, color 0.12s ease;
+        z-index: 40;
+        -webkit-app-region: drag;
+        app-region: drag;
+        user-select: none;
       }
 
-      .menu-btn:hover {
-        background: var(--hover);
+      html[data-platform="mac"] .drag-band {
+        left: 78px;
+        right: 0;
+        height: 28px;
       }
 
-      .menu-btn.danger:hover {
-        color: var(--danger);
-        background: var(--danger-bg);
-      }
-
-      .menu-sep {
-        height: 1px;
-        margin: 4px 6px;
-        background: var(--border);
-      }
-
+      /* Floating transparent Linux window controls (no background bar) */
       .linux-controls {
-        position: absolute;
+        position: fixed;
         top: 0;
         right: 0;
-        height: 100%;
+        height: 32px;
         display: none;
+        z-index: 50;
         -webkit-app-region: no-drag;
+        app-region: no-drag;
       }
 
       html[data-platform="linux"] .linux-controls {
@@ -243,15 +93,16 @@
         border: 0;
         border-radius: 0;
         background: transparent;
-        color: var(--text);
+        color: rgba(255, 255, 255, 0.82);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: default;
+        transition: background 0.14s ease, color 0.14s ease;
       }
 
       .linux-controls button:hover {
-        background: rgba(127, 127, 127, 0.2);
+        background: rgba(255, 255, 255, 0.12);
       }
 
       .linux-controls button.close:hover {
@@ -259,96 +110,156 @@
         color: #ffffff;
       }
 
+      #ambient-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+
+      .brand-corner {
+        position: fixed;
+        top: 26px;
+        left: 32px;
+        z-index: 20;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        user-select: none;
+        pointer-events: none;
+      }
+
+      html[data-platform="mac"] .brand-corner {
+        top: 38px;
+      }
+
+      .brand-mark {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        display: block;
+        flex-shrink: 0;
+      }
+
+      .brand-wordmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .brand-en {
+        font-size: 14.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        color: #ffffff;
+      }
+
+      .brand-diamond {
+        width: 4.5px;
+        height: 4.5px;
+        transform: rotate(45deg);
+        background: linear-gradient(135deg, #fef08a, #f59e0b);
+        box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
+      }
+
+      .brand-cn {
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: rgba(255, 255, 255, 0.88);
+      }
+
       .stage {
-        flex: 1 1 auto;
-        min-height: 0;
+        position: relative;
+        z-index: 10;
+        width: 100%;
+        height: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 24px 16px;
-        background: radial-gradient(
-            620px 320px at 85% 0%,
-            rgba(22, 119, 255, 0.12),
-            transparent 70%
-          ),
-          var(--bg);
+      }
+
+      .card-beam {
+        width: 480px;
+        max-width: 100%;
+        padding: 1.5px;
+        border-radius: 16px;
+        background: conic-gradient(
+          from var(--beam-angle),
+          rgba(22, 119, 255, 0.25) 0deg,
+          #38bdf8 78deg,
+          #fbbf24 138deg,
+          rgba(22, 119, 255, 0.18) 210deg,
+          #1677ff 296deg,
+          rgba(22, 119, 255, 0.25) 360deg
+        );
+        animation: spinBeam 6.5s linear infinite;
+        box-shadow:
+          0 36px 96px -22px rgba(0, 0, 0, 0.82),
+          0 0 64px -26px rgba(22, 119, 255, 0.42);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .card-beam {
+          animation: none;
+        }
       }
 
       .card {
-        width: 452px;
-        max-width: 100%;
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 32px 28px 24px;
-        box-shadow: var(--shadow-card);
-      }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 10px;
-      }
-
-      .card-mark {
-        width: 40px;
-        height: 40px;
-        border-radius: 11px;
-        flex-shrink: 0;
-        display: block;
+        border-radius: 14.5px;
+        background: rgba(9, 13, 24, 0.86);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        padding: 36px 36px 32px;
       }
 
       h1 {
-        margin: 0;
-        font-size: 20px;
+        margin: 0 0 24px;
+        font-size: 24px;
         font-weight: 700;
-        letter-spacing: -0.01em;
-      }
-
-      .subtitle {
-        margin: 0 0 22px;
-        font-size: 13px;
-        line-height: 1.55;
-        color: var(--muted);
+        letter-spacing: -0.02em;
+        color: #ffffff;
       }
 
       label {
         display: block;
-        font-size: 13px;
-        font-weight: 600;
+        font-size: 12px;
+        font-weight: 500;
+        color: rgba(226, 232, 240, 0.68);
         margin-bottom: 8px;
       }
 
       input {
         width: 100%;
-        height: 42px;
+        height: 44px;
         padding: 0 14px;
-        border-radius: 10px;
-        border: 1px solid var(--border);
-        background: transparent;
-        color: var(--text);
-        font-size: 14px;
+        border-radius: 9px;
+        border: 1px solid rgba(148, 197, 255, 0.18);
+        background: rgba(15, 23, 42, 0.72);
+        color: #ffffff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          monospace;
+        font-size: 13.5px;
         outline: none;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      input::placeholder {
+        color: rgba(148, 163, 184, 0.42);
       }
 
       input:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.16);
-      }
-
-      .hint {
-        margin-top: 8px;
-        font-size: 12px;
-        color: var(--muted);
-        line-height: 1.5;
+        border-color: rgba(56, 189, 248, 0.75);
+        box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.18);
       }
 
       .status {
         margin-top: 14px;
-        padding: 10px 12px;
-        border-radius: 10px;
+        padding: 10px 13px;
+        border-radius: 9px;
         font-size: 12.5px;
         line-height: 1.5;
         display: none;
@@ -356,196 +267,172 @@
 
       .status.error {
         display: block;
-        background: var(--danger-bg);
-        border: 1px solid var(--danger-border);
-        color: var(--danger-text);
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(239, 68, 68, 0.36);
+        color: #fca5a5;
       }
 
       .status.ok {
         display: block;
-        background: var(--ok-bg);
-        border: 1px solid var(--ok-border);
-        color: var(--ok-text);
+        background: rgba(34, 197, 94, 0.12);
+        border: 1px solid rgba(34, 197, 94, 0.34);
+        color: #86efac;
       }
 
       .actions {
-        margin-top: 20px;
+        margin-top: 22px;
         display: flex;
         gap: 10px;
       }
 
       .actions button {
-        height: 42px;
-        border-radius: 10px;
-        font-size: 14px;
+        height: 45px;
+        border-radius: 9px;
+        font-family: inherit;
+        font-size: 13.5px;
         font-weight: 600;
         cursor: pointer;
-        border: 1px solid var(--border);
-        background: transparent;
-        color: var(--text);
-        padding: 0 16px;
-        transition: opacity 0.15s ease, background 0.15s ease;
+        border: 1px solid rgba(148, 197, 255, 0.16);
+        background: rgba(255, 255, 255, 0.04);
+        color: rgba(241, 245, 249, 0.88);
+        padding: 0 18px;
+        transition: background 0.16s ease, transform 0.16s ease,
+          opacity 0.16s ease;
       }
 
       .actions button:hover:not(:disabled) {
-        background: var(--hover);
+        background: rgba(255, 255, 255, 0.08);
       }
 
       .actions button:disabled {
-        opacity: 0.6;
+        opacity: 0.55;
         cursor: not-allowed;
       }
 
       .actions button.primary {
         flex: 1;
+        position: relative;
+        overflow: hidden;
         border: none;
-        background: var(--primary);
+        background: linear-gradient(
+          105deg,
+          #1677ff 0%,
+          #0ea5e9 52%,
+          #2563eb 100%
+        );
         color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px 0 18px;
+        box-shadow:
+          0 14px 34px -10px rgba(22, 119, 255, 0.62),
+          inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      }
+
+      .actions button.primary::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 42%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.24),
+          transparent
+        );
+        animation: ctaSheen 4.4s linear infinite;
+        pointer-events: none;
       }
 
       .actions button.primary:hover:not(:disabled) {
-        background: var(--primary-hover);
+        transform: translateY(-1px);
       }
 
-      .footer {
-        margin-top: 18px;
-        padding-top: 14px;
-        border-top: 1px solid var(--border);
-        display: flex;
-        justify-content: space-between;
-        font-size: 11.5px;
-        color: var(--muted);
+      .cta-arrow {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.18);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
     </style>
   </head>
   <body>
-    <header class="titlebar" role="menubar">
-      <button
-        type="button"
-        id="brand-trigger"
-        class="brand-trigger"
-        role="menuitem"
-        aria-haspopup="menu"
-        aria-expanded="false"
-        aria-label="ZERON 薪莫愁 应用菜单"
+    <div class="drag-band" aria-hidden="true"></div>
+
+    <div class="linux-controls" aria-label="窗口控制">
+      <button type="button" id="win-min" title="最小化" aria-label="最小化">&#x2014;</button>
+      <button type="button" id="win-max" title="最大化" aria-label="最大化">&#x25A1;</button>
+      <button type="button" id="win-close" class="close" title="关闭" aria-label="关闭">&#x2715;</button>
+    </div>
+
+    <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+    <div class="brand-corner">
+      <svg
+        class="brand-mark"
+        viewBox="0 0 256 256"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
       >
-        <svg
-          class="mark"
-          viewBox="0 0 256 256"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id="tb_bg" x1="20" y1="12" x2="236" y2="244" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#3895FF" />
-              <stop offset="48%" stop-color="#1677FF" />
-              <stop offset="100%" stop-color="#0958D9" />
-            </linearGradient>
-            <linearGradient id="tb_spark" x1="184" y1="28" x2="224" y2="76" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#FDE047" />
-              <stop offset="55%" stop-color="#FBBF24" />
-              <stop offset="100%" stop-color="#F59E0B" />
-            </linearGradient>
-          </defs>
-          <rect x="4" y="4" width="248" height="248" rx="58" fill="url(#tb_bg)" />
-          <g transform="translate(50.82,60.00)" fill="#FFFFFF">
-            <g transform="translate(-3.14,132.67) scale(0.15567,-0.15567)">
-              <path d="M52.21 797.18H950.68V682.74H52.21ZM58.87 585.26H490.88V489.4H58.87ZM44.54 403.82H503.99V307.07H44.54ZM597.14 387.8H960.34V274.14H597.14ZM58.54 269.04H494.55V169.73H58.54ZM266.83 852.25H398.18V633.67H266.83ZM736.29 337.08H861.52V-86.91H736.29ZM598.6 852.25H730.84V633.67H598.6ZM853.3 649.36 949.16 556.16Q897.26 534.93 835.81 517.87Q774.36 500.81 711.03 488.03Q647.69 475.25 587.91 465.47Q584.24 485.6 572.73 513.96Q561.22 542.32 550.99 560.67Q605.32 571.34 660.98 585.07Q716.64 598.79 766.58 615.35Q816.52 631.91 853.3 649.36ZM107.39 476.3 209.15 499.32Q220.7 476.66 229.14 447.39Q237.58 418.12 239.8 397.46L132.37 370.66Q132.04 392.32 125.04 422.03Q118.05 451.75 107.39 476.3ZM338.81 502.87 453.14 475.74Q439.48 443.64 428.05 415.94Q416.62 388.24 407.19 367.81L307.65 393.05Q313.64 408.82 319.74 428.48Q325.84 448.13 330.94 467.51Q336.04 486.88 338.81 502.87ZM221.15 373.69H337.26V27.05Q337.26 -10.2 329.65 -31.99Q322.03 -53.79 297.57 -66.69Q274.22 -78.7 244.21 -81.93Q214.2 -85.15 175.08 -85.15Q171.41 -61.35 161.68 -32.43Q151.95 -3.52 141.61 18.61Q161.93 17.61 181.59 17.17Q201.26 16.72 208.26 17.72Q221.15 17.72 221.15 29.61ZM550.99 560.67H670.66V294.44Q670.66 246.99 665.77 193.65Q660.88 140.31 646.77 87.3Q632.65 34.3 606.59 -13.48Q580.53 -61.26 538.3 -98.48Q530.07 -85.69 513.61 -68.4Q497.15 -51.1 479.8 -34.69Q462.45 -18.29 450.44 -10.06Q496.55 32.04 517.66 83.59Q538.77 135.13 544.88 189.96Q550.99 244.78 550.99 296.22ZM357.21 123.16 433.83 165.09Q452.27 139.1 470.99 107.11Q489.71 75.12 499.71 52.35L419.31 2.97Q410.2 26.74 392.37 61.06Q374.54 95.39 357.21 123.16ZM116.6 157.97 207.01 132.39Q187.34 91.07 156.67 50.02Q126 8.98 95 -18.01Q82.99 -7 59.47 10.57Q35.95 28.14 20.16 37.37Q49.49 61.69 75.04 93.4Q100.6 125.1 116.6 157.97ZM192.4 636.88 302.17 663.68Q318.5 635.9 333.39 600.79Q348.27 565.67 353.71 540L237.49 510.31Q233.05 535.09 219.94 571.15Q206.84 607.21 192.4 636.88Z" />
-            </g>
+        <defs>
+          <linearGradient id="sc_bg" x1="20" y1="12" x2="236" y2="244" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3895FF" />
+            <stop offset="48%" stop-color="#1677FF" />
+            <stop offset="100%" stop-color="#0958D9" />
+          </linearGradient>
+          <linearGradient id="sc_spark" x1="184" y1="28" x2="224" y2="76" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FDE047" />
+            <stop offset="55%" stop-color="#FBBF24" />
+            <stop offset="100%" stop-color="#F59E0B" />
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="248" height="248" rx="58" fill="url(#sc_bg)" />
+        <g transform="translate(50.82,60.00)" fill="#FFFFFF">
+          <g transform="translate(-3.14,132.67) scale(0.15567,-0.15567)">
+            <path d="M52.21 797.18H950.68V682.74H52.21ZM58.87 585.26H490.88V489.4H58.87ZM44.54 403.82H503.99V307.07H44.54ZM597.14 387.8H960.34V274.14H597.14ZM58.54 269.04H494.55V169.73H58.54ZM266.83 852.25H398.18V633.67H266.83ZM736.29 337.08H861.52V-86.91H736.29ZM598.6 852.25H730.84V633.67H598.6ZM853.3 649.36 949.16 556.16Q897.26 534.93 835.81 517.87Q774.36 500.81 711.03 488.03Q647.69 475.25 587.91 465.47Q584.24 485.6 572.73 513.96Q561.22 542.32 550.99 560.67Q605.32 571.34 660.98 585.07Q716.64 598.79 766.58 615.35Q816.52 631.91 853.3 649.36ZM107.39 476.3 209.15 499.32Q220.7 476.66 229.14 447.39Q237.58 418.12 239.8 397.46L132.37 370.66Q132.04 392.32 125.04 422.03Q118.05 451.75 107.39 476.3ZM338.81 502.87 453.14 475.74Q439.48 443.64 428.05 415.94Q416.62 388.24 407.19 367.81L307.65 393.05Q313.64 408.82 319.74 428.48Q325.84 448.13 330.94 467.51Q336.04 486.88 338.81 502.87ZM221.15 373.69H337.26V27.05Q337.26 -10.2 329.65 -31.99Q322.03 -53.79 297.57 -66.69Q274.22 -78.7 244.21 -81.93Q214.2 -85.15 175.08 -85.15Q171.41 -61.35 161.68 -32.43Q151.95 -3.52 141.61 18.61Q161.93 17.61 181.59 17.17Q201.26 16.72 208.26 17.72Q221.15 17.72 221.15 29.61ZM550.99 560.67H670.66V294.44Q670.66 246.99 665.77 193.65Q660.88 140.31 646.77 87.3Q632.65 34.3 606.59 -13.48Q580.53 -61.26 538.3 -98.48Q530.07 -85.69 513.61 -68.4Q497.15 -51.1 479.8 -34.69Q462.45 -18.29 450.44 -10.06Q496.55 32.04 517.66 83.59Q538.77 135.13 544.88 189.96Q550.99 244.78 550.99 296.22ZM357.21 123.16 433.83 165.09Q452.27 139.1 470.99 107.11Q489.71 75.12 499.71 52.35L419.31 2.97Q410.2 26.74 392.37 61.06Q374.54 95.39 357.21 123.16ZM116.6 157.97 207.01 132.39Q187.34 91.07 156.67 50.02Q126 8.98 95 -18.01Q82.99 -7 59.47 10.57Q35.95 28.14 20.16 37.37Q49.49 61.69 75.04 93.4Q100.6 125.1 116.6 157.97ZM192.4 636.88 302.17 663.68Q318.5 635.9 333.39 600.79Q348.27 565.67 353.71 540L237.49 510.31Q233.05 535.09 219.94 571.15Q206.84 607.21 192.4 636.88Z" />
           </g>
-          <path d="M 202 30 Q 207.76 48.24 226 54 Q 207.76 59.76 202 78 Q 196.24 59.76 178 54 Q 196.24 48.24 202 30 Z" fill="url(#tb_spark)" />
-        </svg>
-        <span>ZERON 薪莫愁</span>
-        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-
-      <div class="linux-controls" aria-label="窗口控制">
-        <button type="button" id="win-min" title="最小化" aria-label="最小化">&#x2014;</button>
-        <button type="button" id="win-max" title="最大化" aria-label="最大化">&#x25A1;</button>
-        <button type="button" id="win-close" class="close" title="关闭" aria-label="关闭">&#x2715;</button>
+        </g>
+        <path d="M 202 30 Q 207.76 48.24 226 54 Q 207.76 59.76 202 78 Q 196.24 59.76 178 54 Q 196.24 48.24 202 30 Z" fill="url(#sc_spark)" />
+      </svg>
+      <div class="brand-wordmark">
+        <span class="brand-en">ZERON</span>
+        <span class="brand-diamond"></span>
+        <span class="brand-cn">薪莫愁</span>
       </div>
-    </header>
-
-    <div id="brand-menu" class="brand-menu" role="menu">
-      <button type="button" class="menu-btn" data-cmd="about" role="menuitem">
-        关于 ZERON 薪莫愁
-      </button>
-      <div class="menu-sep" role="separator"></div>
-      <button type="button" class="menu-btn danger" data-cmd="quit" role="menuitem">
-        退出
-      </button>
     </div>
 
     <div class="stage">
-      <main class="card">
-        <div class="brand">
-          <svg
-            class="card-mark"
-            viewBox="0 0 256 256"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="card_bg" x1="20" y1="12" x2="236" y2="244" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#3895FF" />
-                <stop offset="48%" stop-color="#1677FF" />
-                <stop offset="100%" stop-color="#0958D9" />
-              </linearGradient>
-              <linearGradient id="card_spark" x1="184" y1="28" x2="224" y2="76" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#FDE047" />
-                <stop offset="55%" stop-color="#FBBF24" />
-                <stop offset="100%" stop-color="#F59E0B" />
-              </linearGradient>
-            </defs>
-            <rect x="4" y="4" width="248" height="248" rx="58" fill="url(#card_bg)" />
-            <g transform="translate(50.82,60.00)" fill="#FFFFFF">
-              <g transform="translate(-3.14,132.67) scale(0.15567,-0.15567)">
-                <path d="M52.21 797.18H950.68V682.74H52.21ZM58.87 585.26H490.88V489.4H58.87ZM44.54 403.82H503.99V307.07H44.54ZM597.14 387.8H960.34V274.14H597.14ZM58.54 269.04H494.55V169.73H58.54ZM266.83 852.25H398.18V633.67H266.83ZM736.29 337.08H861.52V-86.91H736.29ZM598.6 852.25H730.84V633.67H598.6ZM853.3 649.36 949.16 556.16Q897.26 534.93 835.81 517.87Q774.36 500.81 711.03 488.03Q647.69 475.25 587.91 465.47Q584.24 485.6 572.73 513.96Q561.22 542.32 550.99 560.67Q605.32 571.34 660.98 585.07Q716.64 598.79 766.58 615.35Q816.52 631.91 853.3 649.36ZM107.39 476.3 209.15 499.32Q220.7 476.66 229.14 447.39Q237.58 418.12 239.8 397.46L132.37 370.66Q132.04 392.32 125.04 422.03Q118.05 451.75 107.39 476.3ZM338.81 502.87 453.14 475.74Q439.48 443.64 428.05 415.94Q416.62 388.24 407.19 367.81L307.65 393.05Q313.64 408.82 319.74 428.48Q325.84 448.13 330.94 467.51Q336.04 486.88 338.81 502.87ZM221.15 373.69H337.26V27.05Q337.26 -10.2 329.65 -31.99Q322.03 -53.79 297.57 -66.69Q274.22 -78.7 244.21 -81.93Q214.2 -85.15 175.08 -85.15Q171.41 -61.35 161.68 -32.43Q151.95 -3.52 141.61 18.61Q161.93 17.61 181.59 17.17Q201.26 16.72 208.26 17.72Q221.15 17.72 221.15 29.61ZM550.99 560.67H670.66V294.44Q670.66 246.99 665.77 193.65Q660.88 140.31 646.77 87.3Q632.65 34.3 606.59 -13.48Q580.53 -61.26 538.3 -98.48Q530.07 -85.69 513.61 -68.4Q497.15 -51.1 479.8 -34.69Q462.45 -18.29 450.44 -10.06Q496.55 32.04 517.66 83.59Q538.77 135.13 544.88 189.96Q550.99 244.78 550.99 296.22ZM357.21 123.16 433.83 165.09Q452.27 139.1 470.99 107.11Q489.71 75.12 499.71 52.35L419.31 2.97Q410.2 26.74 392.37 61.06Q374.54 95.39 357.21 123.16ZM116.6 157.97 207.01 132.39Q187.34 91.07 156.67 50.02Q126 8.98 95 -18.01Q82.99 -7 59.47 10.57Q35.95 28.14 20.16 37.37Q49.49 61.69 75.04 93.4Q100.6 125.1 116.6 157.97ZM192.4 636.88 302.17 663.68Q318.5 635.9 333.39 600.79Q348.27 565.67 353.71 540L237.49 510.31Q233.05 535.09 219.94 571.15Q206.84 607.21 192.4 636.88Z" />
-              </g>
-            </g>
-            <path d="M 202 30 Q 207.76 48.24 226 54 Q 207.76 59.76 202 78 Q 196.24 59.76 178 54 Q 196.24 48.24 202 30 Z" fill="url(#card_spark)" />
-          </svg>
-          <div>
-            <h1>ZERON 薪莫愁</h1>
-          </div>
-        </div>
-        <p class="subtitle">
-          输入企业平台地址即可连接并登录使用，能力与数据由企业统一托管，无需本地初始化配置。
-        </p>
+      <div class="card-beam">
+        <main class="card">
+          <h1>连接企业平台</h1>
 
-        <form id="connect-form">
-          <label for="server-url">企业平台地址</label>
-          <input
-            id="server-url"
-            type="url"
-            placeholder="https://ai.your-company.com"
-            autocomplete="url"
-            required
-          />
-          <div class="hint">
-            支持 HTTP / HTTPS 地址（例如 <code>https://ai.company.com</code> 或
-            <code>http://192.168.1.10:8088</code>）。
-          </div>
+          <form id="connect-form">
+            <label for="server-url">企业平台地址</label>
+            <input
+              id="server-url"
+              type="url"
+              placeholder="https://ai.your-company.com"
+              autocomplete="url"
+              required
+            />
 
-          <div id="status-box" class="status" role="alert"></div>
+            <div id="status-box" class="status" role="alert"></div>
 
-          <div class="actions">
-            <button type="button" id="test-btn">测试连接</button>
-            <button type="submit" id="connect-btn" class="primary">
-              连接并进入登录
-            </button>
-          </div>
-        </form>
-
-        <div class="footer">
-          <span>ZERON 薪莫愁 桌面端</span>
-          <span id="version-label">v0.1.0</span>
-        </div>
-      </main>
+            <div class="actions">
+              <button type="button" id="test-btn">测试连接</button>
+              <button type="submit" id="connect-btn" class="primary">
+                <span>连接并进入登录</span>
+                <span class="cta-arrow" aria-hidden="true">&#x2192;</span>
+              </button>
+            </div>
+          </form>
+        </main>
+      </div>
     </div>
 
     <script>
@@ -560,82 +447,170 @@
         }
       })();
 
-      const input = document.getElementById("server-url");
-      const statusBox = document.getElementById("status-box");
-      const testBtn = document.getElementById("test-btn");
-      const connectBtn = document.getElementById("connect-btn");
-      const versionLabel = document.getElementById("version-label");
-      const form = document.getElementById("connect-form");
-      const brandTrigger = document.getElementById("brand-trigger");
-      const brandMenu = document.getElementById("brand-menu");
+      // Seamless cosmic galaxy orbital backdrop
+      (function () {
+        var canvas = document.getElementById("ambient-canvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        var reduced =
+          window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var LOOP_MS = 10000;
+        var t0 = performance.now();
 
-      function applyTheme(mode) {
-        if (mode === "dark" || mode === "light") {
-          document.documentElement.setAttribute("data-theme", mode);
+        var stars = [];
+        for (var i = 0; i < 80; i++) {
+          var f = function (n) {
+            var v = Math.sin(i * n + 19.7) * 43758.5453;
+            return v - Math.floor(v);
+          };
+          stars.push({
+            a: f(127.1) * Math.PI * 2,
+            r: 0.25 + f(269.5) * 0.65,
+            s: 0.7 + (i % 5) * 0.28,
+            p: f(419.2) * Math.PI * 2,
+            gold: i % 8 === 0,
+          });
         }
-      }
 
-      function setMenuOpen(next) {
-        brandTrigger.setAttribute("aria-expanded", next ? "true" : "false");
-        brandMenu.classList.toggle("open", next);
-      }
-
-      brandTrigger.addEventListener("mousedown", (e) => e.preventDefault());
-      brandTrigger.addEventListener("click", () => {
-        setMenuOpen(!brandMenu.classList.contains("open"));
-      });
-
-      document.addEventListener("pointerdown", (e) => {
-        if (
-          !brandMenu.contains(e.target) &&
-          !brandTrigger.contains(e.target)
-        ) {
-          setMenuOpen(false);
-        }
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") setMenuOpen(false);
-      });
-
-      window.addEventListener("blur", () => setMenuOpen(false));
-
-      brandMenu.querySelectorAll("[data-cmd]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const cmd = btn.getAttribute("data-cmd");
-          setMenuOpen(false);
-          if (cmd && window.zeronConnect && window.zeronConnect.windowCommand) {
-            void window.zeronConnect.windowCommand(cmd);
+        function draw(now) {
+          var phase = reduced
+            ? 0.8
+            : (((now - t0) % LOOP_MS) / LOOP_MS) * Math.PI * 2;
+          var w = window.innerWidth || 1280;
+          var h = window.innerHeight || 800;
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
           }
-        });
-      });
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = "#03060e";
+          ctx.fillRect(0, 0, w, h);
+
+          var cx = w * 0.5;
+          var cy = h * 0.5;
+          var R = Math.min(w, h) * 0.44;
+
+          var blobs = [
+            [
+              cx - R * 0.35 + Math.cos(phase) * R * 0.14,
+              cy - R * 0.25 + Math.sin(phase) * R * 0.1,
+              R * 1.45,
+              "rgba(22,119,255,0.26)",
+              "rgba(14,165,233,0.09)",
+            ],
+            [
+              cx + R * 0.4 - Math.cos(phase) * R * 0.14,
+              cy + R * 0.28 - Math.sin(phase) * R * 0.1,
+              R * 1.35,
+              "rgba(79,70,229,0.20)",
+              "rgba(37,99,235,0.06)",
+            ],
+            [
+              cx + R * 0.42 + Math.sin(phase) * R * 0.12,
+              cy - R * 0.34 + Math.cos(phase) * R * 0.08,
+              R * 1.1,
+              "rgba(245,158,11,0.14)",
+              "rgba(251,191,36,0.04)",
+            ],
+          ];
+          for (var b = 0; b < blobs.length; b++) {
+            var bl = blobs[b];
+            var g = ctx.createRadialGradient(bl[0], bl[1], 8, bl[0], bl[1], bl[2]);
+            g.addColorStop(0, bl[3]);
+            g.addColorStop(0.45, bl[4]);
+            g.addColorStop(1, "rgba(3,6,14,0)");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          // Subtle concentric orbital halo rings behind card
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-0.18 + Math.sin(phase) * 0.02);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.18)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, R * 0.92, R * 0.52, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.setLineDash([3, 8]);
+          ctx.strokeStyle = "rgba(148, 197, 255, 0.10)";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, R * 1.18, R * 0.68, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Orbiting sapphire & gold beads on outer halo
+          var bx1 = Math.cos(phase) * R * 0.92;
+          var by1 = Math.sin(phase) * R * 0.52;
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(bx1, by1, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          var bx2 = Math.cos(phase + Math.PI) * R * 0.92;
+          var by2 = Math.sin(phase + Math.PI) * R * 0.52;
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath();
+          ctx.arc(bx2, by2, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          for (var j = 0; j < stars.length; j++) {
+            var st = stars[j];
+            var sx = cx + Math.cos(st.a + Math.sin(phase + st.p) * 0.04) * w * st.r * 0.72;
+            var sy = cy + Math.sin(st.a + Math.sin(phase + st.p) * 0.04) * h * st.r * 0.72;
+            var tw = 0.35 + 0.55 * Math.sin(phase + st.p);
+            ctx.fillStyle = st.gold
+              ? "rgba(253,224,71," + (tw * 0.6).toFixed(3) + ")"
+              : "rgba(186,230,253," + (tw * 0.45).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(sx, sy, st.s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (!reduced && !document.hidden) {
+            requestAnimationFrame(draw);
+          }
+        }
+
+        if (!reduced) {
+          document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) requestAnimationFrame(draw);
+          });
+        }
+        requestAnimationFrame(draw);
+      })();
+
+      var input = document.getElementById("server-url");
+      var statusBox = document.getElementById("status-box");
+      var testBtn = document.getElementById("test-btn");
+      var connectBtn = document.getElementById("connect-btn");
+      var form = document.getElementById("connect-form");
 
       if (window.zeronConnect && window.zeronConnect.windowControls) {
         document
           .getElementById("win-min")
-          .addEventListener("click", () =>
-            window.zeronConnect.windowControls.minimize(),
-          );
+          .addEventListener("click", function () {
+            window.zeronConnect.windowControls.minimize();
+          });
         document
           .getElementById("win-max")
-          .addEventListener("click", () =>
-            window.zeronConnect.windowControls.toggleMaximize(),
-          );
+          .addEventListener("click", function () {
+            window.zeronConnect.windowControls.toggleMaximize();
+          });
         document
           .getElementById("win-close")
-          .addEventListener("click", () =>
-            window.zeronConnect.windowControls.close(),
-          );
-      }
-
-      if (window.zeronConnect && window.zeronConnect.onThemeChange) {
-        window.zeronConnect.onThemeChange((theme) => {
-          if (theme && theme.mode) applyTheme(theme.mode);
-        });
+          .addEventListener("click", function () {
+            window.zeronConnect.windowControls.close();
+          });
       }
 
       function setStatus(kind, text) {
-        statusBox.className = kind ? `status ${kind}` : "status";
+        statusBox.className = kind ? "status " + kind : "status";
         statusBox.textContent = text || "";
       }
 
@@ -645,20 +620,18 @@
         input.disabled = busy;
       }
 
-      window.zeronConnect.getInitialState().then((state) => {
-        if (state.theme && state.theme.mode) {
-          applyTheme(state.theme.mode);
-        }
-        input.value = state.savedUrl || state.defaultUrl || "";
-        versionLabel.textContent = `v${state.version || "0.1.0"}`;
-        if (state.error) {
-          setStatus("error", state.error);
-        }
-        input.focus();
-      });
+      if (window.zeronConnect && window.zeronConnect.getInitialState) {
+        window.zeronConnect.getInitialState().then(function (state) {
+          input.value = state.savedUrl || state.defaultUrl || "";
+          if (state.error) {
+            setStatus("error", state.error);
+          }
+          input.focus();
+        });
+      }
 
-      testBtn.addEventListener("click", async () => {
-        const raw = input.value.trim();
+      testBtn.addEventListener("click", async function () {
+        var raw = input.value.trim();
         if (!raw) {
           setStatus("error", "请输入企业平台地址");
           return;
@@ -666,12 +639,16 @@
         setBusy(true);
         setStatus("", "");
         try {
-          const res = await window.zeronConnect.probeServer(raw);
+          var res = await window.zeronConnect.probeServer(raw);
           if (res.ok) {
             input.value = res.normalizedUrl || raw;
             setStatus(
               "ok",
-              `连接成功：${res.brandName || "ZERON 薪莫愁"} (${res.normalizedUrl})`,
+              "连接成功：" +
+                (res.brandName || "ZERON 薪莫愁") +
+                " (" +
+                res.normalizedUrl +
+                ")",
             );
           } else {
             setStatus("error", res.error || "无法连接目标服务器");
@@ -683,9 +660,9 @@
         }
       });
 
-      form.addEventListener("submit", async (e) => {
+      form.addEventListener("submit", async function (e) {
         e.preventDefault();
-        const raw = input.value.trim();
+        var raw = input.value.trim();
         if (!raw) {
           setStatus("error", "请输入企业平台地址");
           return;
@@ -693,7 +670,7 @@
         setBusy(true);
         setStatus("", "");
         try {
-          const res = await window.zeronConnect.connectServer(raw);
+          var res = await window.zeronConnect.connectServer(raw);
           if (!res.ok) {
             setStatus(
               "error",

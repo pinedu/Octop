@@ -37,6 +37,10 @@ DEFAULT_BUNDLED_EXPERTS_DIR = ""
 DEFAULT_MODEL_PROVIDER_NAME = "zeron-default"
 DEFAULT_MODEL_PROVIDER_KIND = "openai"
 DEFAULT_MODEL_AUTO_GRANT = True
+DEFAULT_DESKTOP_GITHUB_REPO = "pinedu/Octop"
+DEFAULT_DESKTOP_TAG_PREFIX = "fork-v"
+DEFAULT_DESKTOP_METADATA_TTL = 300
+DEFAULT_DESKTOP_GITHUB_API_BASE = "https://api.github.com"
 
 # Default hidden upstream connectors (C05 tencent-ardot, C11 dida365, C16 obsidian-cli, C23 gitea)
 DEFAULT_DISABLED_CONNECTOR_KINDS: tuple[str, ...] = (
@@ -104,6 +108,12 @@ class ZeronXmcConfig:
     default_model_auto_grant: bool = DEFAULT_MODEL_AUTO_GRANT
     disabled_connector_kinds: tuple[str, ...] = DEFAULT_DISABLED_CONNECTOR_KINDS
     disabled_builtin_skills: tuple[str, ...] = DEFAULT_DISABLED_BUILTIN_SKILLS
+    desktop_github_repo: str = DEFAULT_DESKTOP_GITHUB_REPO
+    desktop_github_token: str = field(default="", repr=False)
+    desktop_tag_prefix: str = DEFAULT_DESKTOP_TAG_PREFIX
+    desktop_cache_dir: str = ""
+    desktop_metadata_ttl: int = DEFAULT_DESKTOP_METADATA_TTL
+    desktop_github_api_base: str = DEFAULT_DESKTOP_GITHUB_API_BASE
 
 
 def _default_config_path() -> Path:
@@ -164,6 +174,16 @@ def _optional_str(value: Any, *, fallback: str = "") -> str:
     if isinstance(value, str):
         return value.strip()
     return fallback
+
+
+def _parse_int(value: Any, *, default: int, minimum: int, maximum: int) -> int:
+    try:
+        if isinstance(value, bool):
+            return default
+        parsed = int(str(value).strip())
+    except (TypeError, ValueError):
+        return default
+    return max(minimum, min(maximum, parsed))
 
 
 def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
@@ -254,6 +274,26 @@ def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
         if "disabled_builtin_skills" in section
         else DEFAULT_DISABLED_BUILTIN_SKILLS
     )
+    desktop_github_repo = _optional_str(
+        section.get("desktop_github_repo"),
+        fallback=DEFAULT_DESKTOP_GITHUB_REPO,
+    )
+    desktop_github_token = _optional_str(section.get("desktop_github_token"))
+    desktop_tag_prefix = _non_empty_str(
+        section.get("desktop_tag_prefix"),
+        fallback=DEFAULT_DESKTOP_TAG_PREFIX,
+    )
+    desktop_cache_dir = _optional_str(section.get("desktop_cache_dir"))
+    desktop_metadata_ttl = _parse_int(
+        section.get("desktop_metadata_ttl"),
+        default=DEFAULT_DESKTOP_METADATA_TTL,
+        minimum=30,
+        maximum=86400,
+    )
+    desktop_github_api_base = _non_empty_str(
+        section.get("desktop_github_api_base"),
+        fallback=DEFAULT_DESKTOP_GITHUB_API_BASE,
+    ).rstrip("/")
 
     env_brand = os.environ.get("ZERON_XMC_BRAND_NAME")
     if env_brand is not None and env_brand.strip():
@@ -377,6 +417,35 @@ def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
             else _parse_origins(env_disabled_skills)
         )
 
+    env_desktop_repo = os.environ.get("ZERON_XMC_DESKTOP_GITHUB_REPO")
+    if env_desktop_repo is not None:
+        desktop_github_repo = env_desktop_repo.strip()
+
+    env_desktop_token = os.environ.get("ZERON_XMC_DESKTOP_GITHUB_TOKEN")
+    if env_desktop_token is not None:
+        desktop_github_token = env_desktop_token.strip()
+
+    env_desktop_prefix = os.environ.get("ZERON_XMC_DESKTOP_TAG_PREFIX")
+    if env_desktop_prefix is not None and env_desktop_prefix.strip():
+        desktop_tag_prefix = env_desktop_prefix.strip()
+
+    env_desktop_cache = os.environ.get("ZERON_XMC_DESKTOP_CACHE_DIR")
+    if env_desktop_cache is not None:
+        desktop_cache_dir = env_desktop_cache.strip()
+
+    env_desktop_ttl = os.environ.get("ZERON_XMC_DESKTOP_METADATA_TTL")
+    if env_desktop_ttl is not None and env_desktop_ttl.strip():
+        desktop_metadata_ttl = _parse_int(
+            env_desktop_ttl,
+            default=desktop_metadata_ttl,
+            minimum=30,
+            maximum=86400,
+        )
+
+    env_desktop_api_base = os.environ.get("ZERON_XMC_DESKTOP_GITHUB_API_BASE")
+    if env_desktop_api_base is not None and env_desktop_api_base.strip():
+        desktop_github_api_base = env_desktop_api_base.strip().rstrip("/")
+
     return ZeronXmcConfig(
         brand_name=brand_name,
         brand_short_name=brand_short_name,
@@ -405,4 +474,10 @@ def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
         default_model_auto_grant=default_model_auto_grant,
         disabled_connector_kinds=disabled_connector_kinds,
         disabled_builtin_skills=disabled_builtin_skills,
+        desktop_github_repo=desktop_github_repo,
+        desktop_github_token=desktop_github_token,
+        desktop_tag_prefix=desktop_tag_prefix,
+        desktop_cache_dir=desktop_cache_dir,
+        desktop_metadata_ttl=desktop_metadata_ttl,
+        desktop_github_api_base=desktop_github_api_base,
     )

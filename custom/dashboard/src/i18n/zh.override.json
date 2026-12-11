@@ -6,11 +6,43 @@
     "menuAriaLabel": "{{brand}} 应用菜单",
     "reload": "刷新页面",
     "switchServer": "切换服务器…",
+    "checkUpdates": "检查更新",
+    "checkingUpdates": "正在检查更新…",
+    "downloadingUpdate": "正在下载更新{{percent}}…",
+    "installingUpdate": "正在启动更新…",
+    "restartToUpdate": "重启并更新{{version}}",
     "about": "关于 {{brand}}",
     "quit": "退出"
   },
+  "desktopUpdate": {
+    "readyTitle": "新版本 {{version}} 已就绪",
+    "readyDesc": "安装包已在后台下载并校验完成，点击立即静默覆盖更新并重启。",
+    "downloadingTitle": "正在下载新版本 {{version}}",
+    "downloadingPercent": "下载进度 {{percent}}%",
+    "downloadingWait": "正在从企业服务端获取安装包…",
+    "verifyingTitle": "正在校验安装包…",
+    "verifyingDesc": "正在执行 SHA-256 完整性校验…",
+    "upToDateTitle": "当前已是最新版本",
+    "upToDateDesc": "当前版本 v{{version}}。",
+    "errorTitle": "检查更新失败",
+    "errorFallback": "请检查网络连接后重试。",
+    "restartNow": "重启并更新",
+    "installing": "正在启动更新…",
+    "later": "稍后",
+    "retry": "重试",
+    "dismiss": "关闭提示"
+  },
   "login": {
-    "subtitle": "ZERON 薪莫愁 · 企业级智能协作与数字员工平台"
+    "subtitle": "ZERON 薪莫愁 · 企业级智能协作与数字员工平台",
+    "galaxy": {
+      "core": "语义本体中枢",
+      "labor": "实名进场",
+      "execution": "现场施工",
+      "safety": "安全 HSE",
+      "quality": "质量技术",
+      "visa": "签证审计",
+      "payroll": "薪资结算"
+    }
   },
   "setupWizard": {
     "subtitle": "欢迎使用 ZERON 薪莫愁"

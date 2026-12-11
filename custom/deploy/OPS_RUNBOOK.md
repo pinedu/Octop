@@ -15,9 +15,10 @@
   - `ZERON_XMC_MINIMAL_USER_PERMISSIONS=true`：普通用户默认仅拥有「对话 / 专家 / 知识库 / 连接器」四项核心业务能力，其余能力由管理员按需授权。
   - `ZERON_XMC_AUTO_ENABLE_KNOWLEDGE=true`：内置知识库开箱即用，启动时自动挂载预置向量模型、确保 PostgreSQL `vector` 扩展并自动启用知识库，无需管理员或用户手动安装依赖/下载模型。
   - `ZERON_XMC_DISABLE_SELF_UPDATE=true`：禁止通过上游 PyPI 在线覆盖升级。
-- **桌面客户端（Windows Electron 轻量 C/S 模式）**：
+- **桌面客户端（Windows Electron 轻量 C/S 模式 + 自动更新）**：
   - 不打包本地 Python 运行时、不创建本地 SQLite 数据库、无初始化向导。
-  - 启动直连中心服务端 `/login`，并支持在左上角菜单「平台 → 切换企业服务器地址」或系统托盘切换服务端地址。
+  - 启动直连中心服务端 `/login`，并支持在侧栏左下角菜单或系统托盘切换服务端地址。
+  - **自动更新机制**：在生产服务器 `/opt/zeron-xmc/config/.env` 中配置只读 Fine-Grained GitHub PAT（仅授权 `pinedu/Octop` 的 `Contents: Read-only`）到 `ZERON_XMC_DESKTOP_GITHUB_TOKEN` 后，中心服务端通过 `/api/ext/desktop/releases/latest` 与 `/api/ext/desktop/releases/download/{tag}/{filename}` 自动代理并落盘缓存私有仓库 `fork-v*` Releases 的 `.exe`（按 `SHA256SUMS.txt` 强制校验）；桌面客户端（`remote` 与 `local`）后台静默下载校验完成后，自动提示「重启并更新」并调用 NSIS `/S --updated --force-run` 静默覆盖自启。
 
 ---
 

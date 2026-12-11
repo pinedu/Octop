@@ -61,8 +61,41 @@ export interface DesktopWindowChromeTheme {
 export type DesktopWindowCommandId =
   | "reload"
   | "switch-server"
+  | "check-updates"
+  | "install-update"
   | "about"
   | "quit";
+
+export type DesktopUpdatePhase =
+  | "idle"
+  | "checking"
+  | "downloading"
+  | "verifying"
+  | "ready"
+  | "installing"
+  | "up-to-date"
+  | "error";
+
+export interface DesktopUpdateState {
+  phase: DesktopUpdatePhase;
+  currentVersion: string;
+  latestVersion: string | null;
+  releaseTag: string | null;
+  releaseNotes: string | null;
+  progress: number | null;
+  downloadedBytes: number;
+  totalBytes: number;
+  error: string | null;
+  checkedAt: number | null;
+  manual: boolean;
+}
+
+export interface ZeronUpdaterBridge {
+  getState(): Promise<DesktopUpdateState | null>;
+  checkForUpdates(): Promise<DesktopUpdateState | null>;
+  installAndRestart(): Promise<{ ok: boolean; error?: string }>;
+  onStateChange(cb: (state: DesktopUpdateState) => void): () => void;
+}
 
 export interface DesktopWindowControlsBridge {
   minimize(): void;
@@ -79,6 +112,7 @@ export interface ZeronDesktopBridge {
   windowCommand?(id: DesktopWindowCommandId): Promise<{ ok: boolean }>;
   onWindowFullscreenChange?(cb: (fullscreen: boolean) => void): () => void;
   windowControls?: DesktopWindowControlsBridge;
+  updater?: ZeronUpdaterBridge;
   getDeviceInfo(): Promise<DesktopDeviceInfo>;
   pickDirectory(opts?: {
     title?: string;
@@ -210,6 +244,18 @@ export function getZeronDesktopBridge(): ZeronDesktopBridge | null {
   const candidate = (window as unknown as { zeronDesktop?: ZeronDesktopBridge })
     .zeronDesktop;
   return candidate && candidate.isDesktop ? candidate : null;
+}
+
+export function getZeronUpdaterBridge(): ZeronUpdaterBridge | null {
+  if (typeof window === "undefined") return null;
+  const win = window as unknown as {
+    zeronDesktop?: ZeronDesktopBridge;
+    zeronUpdater?: ZeronUpdaterBridge;
+  };
+  if (win.zeronDesktop?.isDesktop && win.zeronDesktop.updater) {
+    return win.zeronDesktop.updater;
+  }
+  return win.zeronUpdater ?? null;
 }
 
 export function getLocalSidecarDesktopBridge(): {

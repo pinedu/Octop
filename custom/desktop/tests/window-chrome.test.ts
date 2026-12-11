@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   buildWindowsTitleBarOverlay,
   defaultWindowBackground,
   formatAboutDetail,
   loadSavedWindowTheme,
+  OBSIDIAN_SURFACE_BACKGROUND,
   parseDesktopChromeTheme,
   parseDesktopWindowCommand,
   resolveWindowTheme,
@@ -44,6 +46,8 @@ test("parseDesktopChromeTheme validates mode, scheme, and hex backgroundColor", 
 test("parseDesktopWindowCommand allows only C-end commands and rejects technical ones", () => {
   assert.equal(parseDesktopWindowCommand("reload"), "reload");
   assert.equal(parseDesktopWindowCommand("switch-server"), "switch-server");
+  assert.equal(parseDesktopWindowCommand("check-updates"), "check-updates");
+  assert.equal(parseDesktopWindowCommand("install-update"), "install-update");
   assert.equal(parseDesktopWindowCommand("about"), "about");
   assert.equal(parseDesktopWindowCommand("quit"), "quit");
 
@@ -112,4 +116,15 @@ test("formatAboutDetail stays concise and free of internal ops jargon", () => {
 
   const disconnected = formatAboutDetail({ version: "1.0.3", serverUrl: null });
   assert.equal(disconnected, "版本 v1.0.3");
+});
+
+test("server-connect.html uses headless frameless chrome without a 32px titlebar", () => {
+  assert.equal(OBSIDIAN_SURFACE_BACKGROUND, "#03060e");
+  const htmlPath = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../renderer/server-connect.html",
+  );
+  const html = readFileSync(htmlPath, "utf8");
+  assert.match(html, /class="drag-band"/);
+  assert.doesNotMatch(html, /<header[^>]*class="titlebar"/);
 });

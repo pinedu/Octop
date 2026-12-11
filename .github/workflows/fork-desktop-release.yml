@@ -339,20 +339,19 @@ jobs:
             Version         = $env:BUILD_VERSION
             SkipInstallDeps = $true
           }
+          $serverUrl = ($env:CONFIGURED_SERVER_URL ?? "").Trim()
+          if (-not [string]::IsNullOrWhiteSpace($serverUrl)) {
+            $buildArgs.ServerUrl = $serverUrl
+            Write-Host "Using configured default ServerUrl ($($env:BUILD_MODE) mode)."
+          } else {
+            Write-Host "No default ServerUrl configured ($($env:BUILD_MODE) mode)."
+          }
           if ($env:BUILD_MODE -eq "local") {
             $buildArgs.LocalSidecar  = $true
             $buildArgs.SkipDashboard = $true
             $buildArgs.PbsBaseUrl    = $env:PBS_BASE_URL_ARG
             $buildArgs.PbsTag        = $env:PBS_TAG_ARG
             $buildArgs.PbsPy         = $env:PBS_PY_ARG
-          } else {
-            $serverUrl = ($env:CONFIGURED_SERVER_URL ?? "").Trim()
-            if (-not [string]::IsNullOrWhiteSpace($serverUrl)) {
-              $buildArgs.ServerUrl = $serverUrl
-              Write-Host "Using configured default ServerUrl for remote client."
-            } else {
-              Write-Host "No default ServerUrl configured (user will enter server URL on first launch)."
-            }
           }
           & .\custom\scripts\build-desktop-win.ps1 @buildArgs
 

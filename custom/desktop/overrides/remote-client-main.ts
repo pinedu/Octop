@@ -13,12 +13,17 @@ import {
   type IpcMainInvokeEvent,
   type MenuItemConstructorOptions,
 } from "electron";
+import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import {
   AuthorizedWorkspaceStore,
   resolveSafePath,
 } from "../src/authorized-workspaces";
+import {
+  DesktopAutoUpdater,
+  type DesktopUpdateState,
+} from "../src/desktop-updater";
 import { loadOrCreateDeviceIdentity, type DeviceIdentity } from "../src/device-identity";
 import { LocalTerminalManager } from "../src/local-terminal-manager";
 import { executeWorkspaceOp } from "../src/local-workspace-executor";
@@ -28,6 +33,7 @@ import {
   formatAboutDetail,
   loadSavedWindowTheme,
   MAC_TRAFFIC_LIGHT_POSITION,
+  OBSIDIAN_SURFACE_BACKGROUND,
   parseDesktopChromeTheme,
   parseDesktopWindowCommand,
   resolveWindowTheme,
@@ -70,6 +76,7 @@ let deviceIdentity: DeviceIdentity | null = null;
 let workspaceStore: AuthorizedWorkspaceStore | null = null;
 let tunnelClient: WorkspaceTunnelClient | null = null;
 let terminalManager: LocalTerminalManager | null = null;
+let desktopUpdater: DesktopAutoUpdater | null = null;
 
 function configPath(): string {
   return join(app.getPath("userData"), "server-config.json");
@@ -144,8 +151,129 @@ function initWorkspaceServices(): void {
 }
 
 function teardownWorkspaceServices(): void {
+  desktopUpdater?.stopScheduler();
   tunnelClient?.shutdown();
   terminalManager?.killAll();
+}
+
+async function launchDownloadedInstaller(
+  installerPath: string,
+  args: readonly string[],
+): Promise<void> {
+  if (process.platform === "win32" && installerPath.toLowerCase().endsWith(".exe")) {
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(installerPath, [...args], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+      });
+      child.once("error", reject);
+      child.once("spawn", () => {
+        child.unref();
+        resolve();
+      });
+    });
+    return;
+  }
+  const failure = await shell.openPath(installerPath);
+  if (failure) {
+    throw new Error(failure);
+  }
+}
+
+function shouldEnableAutoUpdateScheduler(): boolean {
+  return app.isPackaged || process.env.ZERON_DESKTOP_ENABLE_DEV_UPDATE === "1";
+}
+
+function initDesktopUpdater(): void {
+  const stagingDir = join(app.getPath("temp"), "zeron-desktop-update");
+  desktopUpdater = new DesktopAutoUpdater({
+    edition: "remote",
+    currentVersion: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    stagingDir,
+    serverOrigin: resolveStartupServerUrl() || null,
+    fetchImpl: (url, init) => net.fetch(url, init),
+    beforeInstall: async () => {
+      quitting = true;
+      teardownWorkspaceServices();
+      return { ok: true };
+    },
+    launchInstaller: launchDownloadedInstaller,
+    onInstallFailure: async () => {
+      quitting = false;
+      initWorkspaceServices();
+    },
+    quitApp: () => {
+      quitting = true;
+      app.quit();
+    },
+    onStateChange: (state) => {
+      sendToMainWindow("zeron:desktop:update-state", state);
+      updateTrayMenu(state);
+      installMenu();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (state.phase === "downloading" && state.manual && state.progress !== null) {
+          mainWindow.setProgressBar(Math.max(0.01, Math.min(1, state.progress / 100)));
+        } else {
+          mainWindow.setProgressBar(-1);
+        }
+      }
+    },
+  });
+}
+
+async function checkUpdatesFromNativeMenu(): Promise<void> {
+  if (!desktopUpdater) return;
+  const result = await desktopUpdater.checkForUpdates({ manual: true });
+  const winVisible = Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible());
+  if (result.phase === "ready" && result.latestVersion && !winVisible) {
+    const choice = await dialog.showMessageBox({
+      type: "info",
+      buttons: ["立即重启并更新", "稍后"],
+      defaultId: 0,
+      cancelId: 1,
+      title: `${BRAND_TITLE} 发现新版本`,
+      message: `新版本 v${result.latestVersion} 已下载完成`,
+      detail: "点击「立即重启并更新」将静默覆盖安装并自动重新打开应用。",
+    });
+    if (choice.response === 0) {
+      await triggerInstallFromNativeMenu();
+    }
+    return;
+  }
+  if (!winVisible && (result.phase === "up-to-date" || result.phase === "error")) {
+    await dialog.showMessageBox({
+      type: result.phase === "error" ? "error" : "info",
+      buttons: ["好"],
+      title: `检查更新 — ${BRAND_TITLE}`,
+      message: result.phase === "error" ? "检查更新失败" : "当前已是最新版本",
+      detail:
+        result.phase === "error"
+          ? result.error ?? "请稍后重试。"
+          : `当前版本 v${result.currentVersion}。`,
+    });
+  }
+}
+
+async function triggerInstallFromNativeMenu(): Promise<void> {
+  if (!desktopUpdater) return;
+  const res = await desktopUpdater.installAndRestart();
+  if (!res.ok) {
+    const options = {
+      type: "error" as const,
+      buttons: ["好"],
+      title: `更新失败 — ${BRAND_TITLE}`,
+      message: "无法启动更新安装程序",
+      detail: res.error ?? "请稍后重试。",
+    };
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      await dialog.showMessageBox(mainWindow, options);
+    } else {
+      await dialog.showMessageBox(options);
+    }
+  }
 }
 
 function assertTrustedDashboardEvent(event: IpcMainInvokeEvent): void {
@@ -228,6 +356,12 @@ function runDesktopWindowCommand(id: DesktopWindowCommandId): void {
       break;
     case "switch-server":
       openServerConnectPage(null);
+      break;
+    case "check-updates":
+      void desktopUpdater?.checkForUpdates({ manual: true });
+      break;
+    case "install-update":
+      void triggerInstallFromNativeMenu();
       break;
     case "about":
       showAboutDialog();
@@ -444,9 +578,22 @@ function ensureWindow(): BrowserWindow {
     }
   });
 
+  win.webContents.on("did-finish-load", () => {
+    if (desktopUpdater) {
+      sendToMainWindow("zeron:desktop:update-state", desktopUpdater.getState());
+    }
+  });
+
   win.once("ready-to-show", () => {
     concealNativeMenuBar(win);
-    applyThemeToWindow(win, currentTheme);
+    const initialTheme: ResolvedWindowTheme = activeOrigin
+      ? currentTheme
+      : {
+          mode: "dark",
+          scheme: currentTheme.scheme,
+          backgroundColor: OBSIDIAN_SURFACE_BACKGROUND,
+        };
+    applyThemeToWindow(win, initialTheme);
     win.show();
   });
 
@@ -460,6 +607,11 @@ function openServerConnectPage(errorMessage: string | null = null): void {
   tunnelClient?.setSession("", null);
   terminalManager?.killAll();
   const win = ensureWindow();
+  applyThemeToWindow(win, {
+    mode: "dark",
+    scheme: currentTheme.scheme,
+    backgroundColor: OBSIDIAN_SURFACE_BACKGROUND,
+  });
   void win.loadFile(connectHtmlPath());
   win.show();
   win.focus();
@@ -472,6 +624,12 @@ function loadRemoteServer(origin: string): void {
   }
   activeOrigin = origin;
   lastConnectError = null;
+  if (desktopUpdater) {
+    desktopUpdater.setServerOrigin(origin);
+    if (shouldEnableAutoUpdateScheduler()) {
+      desktopUpdater.startScheduler();
+    }
+  }
   const win = ensureWindow();
   void win.loadURL(`${origin}/login`);
   win.show();
@@ -488,6 +646,23 @@ function installMenu(): void {
     return;
   }
 
+  const updateState = desktopUpdater?.getState();
+  const updateMenuItem: MenuItemConstructorOptions =
+    updateState?.phase === "ready" && updateState.latestVersion
+      ? {
+          label: `重启并更新到 v${updateState.latestVersion}`,
+          click: () => void triggerInstallFromNativeMenu(),
+        }
+      : updateState?.phase === "downloading" || updateState?.phase === "verifying"
+        ? {
+            label: `正在下载更新${updateState.latestVersion ? ` v${updateState.latestVersion}` : ""}${updateState.progress !== null ? ` (${updateState.progress}%)` : "…"}`,
+            enabled: false,
+          }
+        : {
+            label: "检查更新…",
+            click: () => void checkUpdatesFromNativeMenu(),
+          };
+
   const template: MenuItemConstructorOptions[] = [
     {
       label: BRAND_TITLE,
@@ -496,6 +671,7 @@ function installMenu(): void {
           label: `关于 ${BRAND_TITLE}`,
           click: () => showAboutDialog(),
         },
+        updateMenuItem,
         { type: "separator" },
         {
           label: "切换服务器…",
@@ -523,6 +699,58 @@ function installMenu(): void {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+function updateTrayMenu(state?: DesktopUpdateState): void {
+  if (!tray) return;
+  const current = state ?? desktopUpdater?.getState();
+  const updateItem: MenuItemConstructorOptions =
+    current?.phase === "ready" && current.latestVersion
+      ? {
+          label: `重启并更新到 v${current.latestVersion}`,
+          click: () => void triggerInstallFromNativeMenu(),
+        }
+      : current?.phase === "downloading" || current?.phase === "verifying"
+        ? {
+            label: `正在下载更新${current.latestVersion ? ` v${current.latestVersion}` : ""}${current.progress !== null ? ` (${current.progress}%)` : "…"}`,
+            enabled: false,
+          }
+        : {
+            label: "检查更新…",
+            click: () => void checkUpdatesFromNativeMenu(),
+          };
+
+  tray.setToolTip(
+    current?.phase === "ready" && current.latestVersion
+      ? `${BRAND_TITLE} — 新版本 v${current.latestVersion} 已就绪`
+      : BRAND_TITLE,
+  );
+
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      {
+        label: `打开 ${BRAND_TITLE}`,
+        click: () => {
+          const win = ensureWindow();
+          win.show();
+          win.focus();
+        },
+      },
+      updateItem,
+      {
+        label: "切换服务器地址…",
+        click: () => openServerConnectPage(null),
+      },
+      { type: "separator" },
+      {
+        label: "退出",
+        click: () => {
+          quitting = true;
+          app.quit();
+        },
+      },
+    ]),
+  );
+}
+
 function installTray(): void {
   const iconFile = resolveIconPath();
   if (!iconFile) return;
@@ -530,31 +758,7 @@ function installTray(): void {
     const img = nativeImage.createFromPath(iconFile);
     if (img.isEmpty()) return;
     tray = new Tray(img);
-    tray.setToolTip(BRAND_TITLE);
-    tray.setContextMenu(
-      Menu.buildFromTemplate([
-        {
-          label: `打开 ${BRAND_TITLE}`,
-          click: () => {
-            const win = ensureWindow();
-            win.show();
-            win.focus();
-          },
-        },
-        {
-          label: "切换服务器地址…",
-          click: () => openServerConnectPage(null),
-        },
-        { type: "separator" },
-        {
-          label: "退出",
-          click: () => {
-            quitting = true;
-            app.quit();
-          },
-        },
-      ]),
-    );
+    updateTrayMenu();
     tray.on("click", () => {
       const win = ensureWindow();
       win.show();
@@ -606,7 +810,11 @@ function registerIpc(): void {
     };
     nativeTheme.themeSource = scheme;
     try {
-      saveWindowTheme(app.getPath("userData"), { scheme, backgroundColor });
+      const shouldPersistBg = scheme === parsed.mode;
+      saveWindowTheme(
+        app.getPath("userData"),
+        shouldPersistBg ? { scheme, backgroundColor } : { scheme },
+      );
     } catch {
       // Ignore disk persistence errors.
     }
@@ -648,6 +856,27 @@ function registerIpc(): void {
   ipcMain.handle("zeron:desktop:window-is-maximized", (event) => {
     if (!isTrustedWindowChromeEvent(event)) return false;
     return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isMaximized());
+  });
+
+  // ── Desktop Auto-Update IPC ─────────────────────────────────────────────
+  ipcMain.handle("zeron:desktop:update-get-state", (event) => {
+    if (!isTrustedWindowChromeEvent(event)) return null;
+    return desktopUpdater?.getState() ?? null;
+  });
+
+  ipcMain.handle("zeron:desktop:update-check", async (event) => {
+    if (!isTrustedWindowChromeEvent(event)) return null;
+    return (await desktopUpdater?.checkForUpdates({ manual: true })) ?? null;
+  });
+
+  ipcMain.handle("zeron:desktop:update-install", async (event) => {
+    if (!isTrustedWindowChromeEvent(event)) {
+      return { ok: false, error: "未受信任的更新调用来源。" };
+    }
+    return (await desktopUpdater?.installAndRestart()) ?? {
+      ok: false,
+      error: "更新服务尚未初始化。",
+    };
   });
 
   // ── Desktop Local Project Workspace & Studio Terminal IPC ──────────────
@@ -889,6 +1118,7 @@ if (!singleLock) {
     });
 
     initWorkspaceServices();
+    initDesktopUpdater();
     registerIpc();
     installMenu();
     installTray();

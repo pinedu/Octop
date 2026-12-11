@@ -16,6 +16,7 @@ from octop.infra.users.identity import User
 from pydantic import BaseModel, Field
 
 from zeron_xmc import __version__
+from zeron_xmc.api.desktop_releases_routes import build_desktop_releases_router
 from zeron_xmc.api.ontology_routes import build_ontology_router
 from zeron_xmc.api.projects_routes import build_projects_router
 from zeron_xmc.builtin_provisioning import ensure_user_builtin_bundle
@@ -34,6 +35,7 @@ from zeron_xmc.db.repos import (
     UserProfileExtraRepo,
     UserUiPreferencesRepo,
 )
+from zeron_xmc.desktop_releases import DesktopReleaseProxy
 from zeron_xmc.desktop_tunnel import DesktopWorkspaceRegistry
 from zeron_xmc.model_access import (
     build_model_grants_overview,
@@ -148,10 +150,17 @@ def build_ext_router(
     migrator: ExtensionMigrator,
     config_provider: Callable[[OctopServer], ZeronXmcConfig],
     workspace_registry: DesktopWorkspaceRegistry | None = None,
+    release_proxy: DesktopReleaseProxy | None = None,
 ) -> APIRouter:
     """Create the ``/api/ext`` router for ZERON 薪莫愁."""
     router = APIRouter(prefix="/api/ext", tags=["zeron-xmc"])
     router.include_router(build_ontology_router(migrator=migrator))
+    router.include_router(
+        build_desktop_releases_router(
+            config_provider=config_provider,
+            proxy=release_proxy or DesktopReleaseProxy(),
+        )
+    )
     if workspace_registry is not None:
         router.include_router(
             build_projects_router(

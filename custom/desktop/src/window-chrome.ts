@@ -30,6 +30,8 @@ export interface ResolvedWindowTheme {
 export const DESKTOP_WINDOW_COMMANDS = [
   "reload",
   "switch-server",
+  "check-updates",
+  "install-update",
   "about",
   "quit",
 ] as const;
@@ -47,6 +49,9 @@ export const DEFAULT_WINDOW_BACKGROUND: Record<ThemeMode, string> = {
   light: "#f3f6fb",
   dark: "#0b0f17",
 };
+
+/** Obsidian surface background shared by frameless Server Connect & Scheme A Login. */
+export const OBSIDIAN_SURFACE_BACKGROUND = "#03060e";
 
 /** High-contrast caption button glyph colors matching light/dark global theme. */
 export const TITLE_BAR_SYMBOL_COLOR: Record<ThemeMode, string> = {

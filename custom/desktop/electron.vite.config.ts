@@ -41,6 +41,14 @@ const customUpdateCoordinator = path.resolve(
   currentDir,
   "overrides/update-coordinator.ts",
 );
+const customLocalUpdaterBridge = path.resolve(
+  currentDir,
+  "overrides/local-updater-bridge.ts",
+);
+const customLocalPreloadEntry = path.resolve(
+  currentDir,
+  "overrides/local-preload-entry.ts",
+);
 
 const BRAND_TITLE = "ZERON 薪莫愁";
 const BRAND_APP_ID = "com.zeron.xinmouchou";
@@ -196,6 +204,11 @@ function zeronDesktopMainOverlayPlugin() {
 
       if (samePath(cleanId, upstreamMainIndex)) {
         let out = code;
+        const bridgeImportPath = JSON.stringify(toPosix(customLocalUpdaterBridge));
+        out =
+          `import { attachLocalDesktopUpdater as __zeronAttachLocalUpdater } from ${bridgeImportPath};\n` +
+          `let __zeronLocalUpdater: ReturnType<typeof __zeronAttachLocalUpdater> | null = null;\n` +
+          out;
         out = replaceRequired(
           out,
           '"关于 Octop" : "About Octop"',
@@ -213,6 +226,61 @@ function zeronDesktopMainOverlayPlugin() {
           'created.setToolTip("Octop")',
           `created.setToolTip("${BRAND_TITLE}")`,
           "main/index.ts (tray tooltip)",
+        );
+        out = replaceRequired(
+          out,
+          "  ipcMain.handle(IPC_CHANNELS.checkForUpdates, async (): Promise<UpdateCheckResult> => {",
+          "  ipcMain.handle(IPC_CHANNELS.checkForUpdates, async (): Promise<UpdateCheckResult> => {\n" +
+            "    if (__zeronLocalUpdater) {\n" +
+            "      return __zeronLocalUpdater.checkForUpstreamPanel(!settingsStore.load().stableOnly);\n" +
+            "    }",
+          "main/index.ts (checkForUpdates bridge)",
+        );
+        out = replaceRequired(
+          out,
+          "  ipcMain.handle(IPC_CHANNELS.installUpdate, async (event) => {",
+          "  ipcMain.handle(IPC_CHANNELS.installUpdate, async (event) => {\n" +
+            "    if (__zeronLocalUpdater) {\n" +
+            "      await __zeronLocalUpdater.installFromUpstreamPanel();\n" +
+            "      return;\n" +
+            "    }",
+          "main/index.ts (installUpdate bridge)",
+        );
+        out = replaceRequired(
+          out,
+          "  registerIpcHandlers();",
+          "  registerIpcHandlers();\n" +
+            "  __zeronLocalUpdater = __zeronAttachLocalUpdater({\n" +
+            "    getAppVersion: () => appVersion,\n" +
+            "    stopBackendForUpdate: async () => {\n" +
+            "      apiAdmissionClosed = true;\n" +
+            "      await wsRelay?.stop();\n" +
+            "      if (!supervisor) return { ok: true };\n" +
+            "      const exit = await supervisor.stop();\n" +
+            "      if (!exit.clean) {\n" +
+            '        return { ok: false, error: `Python 后端未能在宽限期内干净退出（退出码 ${exit.exitCode ?? "无"}），已取消安装。` };\n' +
+            "      }\n" +
+            "      return { ok: true };\n" +
+            "    },\n" +
+            "    restartBackendAfterFailure: async () => {\n" +
+            "      await restartBackend(BrowserWindow.getAllWindows()[0] ?? null);\n" +
+            "    },\n" +
+            "    quitApp: () => {\n" +
+            "      app.quit();\n" +
+            "    },\n" +
+            "    log: {\n" +
+            "      info: (msg: string) => desktopLog().info(msg),\n" +
+            "      warn: (msg: string) => desktopLog().warn(msg),\n" +
+            "      error: (msg: string) => desktopLog().error(msg),\n" +
+            "    },\n" +
+            "  });",
+          "main/index.ts (attach local updater)",
+        );
+        out = replaceRequired(
+          out,
+          "  destroySystemTray();",
+          "  __zeronLocalUpdater?.stop();\n  destroySystemTray();",
+          "main/index.ts (stop updater on quit)",
         );
         return out;
       }
@@ -465,6 +533,9 @@ function mergeConfig(base: ElectronViteShape): ElectronViteShape {
       ...base.main,
       define: {
         ...base.main?.define,
+        "process.env.ZERON_DEFAULT_SERVER_URL": JSON.stringify(
+          DEFAULT_SERVER_URL,
+        ),
         "process.env.OCTOP_GIT_COMMIT": JSON.stringify(
           gitStamp(["rev-parse", "HEAD"], "GITHUB_SHA"),
         ),
@@ -495,7 +566,7 @@ function mergeConfig(base: ElectronViteShape): ElectronViteShape {
         rollupOptions: {
           ...base.preload?.build?.rollupOptions,
           input: {
-            index: path.resolve(desktopSrcDir, "preload/index.ts"),
+            index: customLocalPreloadEntry,
             early: path.resolve(desktopSrcDir, "preload/early.ts"),
           },
         },

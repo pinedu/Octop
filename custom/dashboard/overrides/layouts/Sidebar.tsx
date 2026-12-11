@@ -32,7 +32,9 @@ import {
 } from "@/layouts/sidebarNavLayout";
 import SidebarNavCustomizer from "@/layouts/SidebarNavCustomizer";
 import { publicUrl } from "@/utils/publicUrl";
+import { DESKTOP_DRAG_REGION_CLASS } from "@/utils/desktopChrome";
 import { useProjectWorkspace } from "@custom/context/ProjectWorkspaceContext";
+import ZeronDesktopMenu from "@custom/components/ZeronDesktopMenu";
 import chromeStyles from "@custom/components/View1SidebarChrome.module.less";
 
 interface SidebarProps {
@@ -262,6 +264,7 @@ function View1UnifiedSidebar({
     <div
       className={cx(
         chromeStyles.brandRow,
+        !isMobile && DESKTOP_DRAG_REGION_CLASS,
         isRailCollapsed && chromeStyles.brandRowCollapsed,
       )}
     >
@@ -327,6 +330,7 @@ function View1UnifiedSidebar({
             />
             <span>{desktopStatusLabel}</span>
           </span>
+          <ZeronDesktopMenu />
         </div>
       ) : null}
     </div>

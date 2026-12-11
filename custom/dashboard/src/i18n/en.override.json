@@ -6,11 +6,43 @@
     "menuAriaLabel": "{{brand}} App Menu",
     "reload": "Refresh",
     "switchServer": "Switch Server…",
+    "checkUpdates": "Check for Updates",
+    "checkingUpdates": "Checking for Updates…",
+    "downloadingUpdate": "Downloading Update{{percent}}…",
+    "installingUpdate": "Starting Update…",
+    "restartToUpdate": "Restart to Update{{version}}",
     "about": "About {{brand}}",
     "quit": "Quit"
   },
+  "desktopUpdate": {
+    "readyTitle": "Version {{version}} Ready",
+    "readyDesc": "Verified in the background. Restart to install silently and relaunch.",
+    "downloadingTitle": "Downloading {{version}}",
+    "downloadingPercent": "Downloading {{percent}}%",
+    "downloadingWait": "Fetching installer from enterprise server…",
+    "verifyingTitle": "Verifying installer…",
+    "verifyingDesc": "Checking SHA-256 integrity…",
+    "upToDateTitle": "You're up to date",
+    "upToDateDesc": "Current version v{{version}}.",
+    "errorTitle": "Update check failed",
+    "errorFallback": "Please check your network and try again.",
+    "restartNow": "Restart & Update",
+    "installing": "Starting update…",
+    "later": "Later",
+    "retry": "Retry",
+    "dismiss": "Dismiss"
+  },
   "login": {
-    "subtitle": "ZERON 薪莫愁 · Enterprise Intelligent Collaboration & AI Agent Platform"
+    "subtitle": "ZERON 薪莫愁 · Enterprise Intelligent Collaboration & AI Agent Platform",
+    "galaxy": {
+      "core": "Ontology Core",
+      "labor": "Workforce Entry",
+      "execution": "Site Execution",
+      "safety": "Safety HSE",
+      "quality": "Quality & Tech",
+      "visa": "Visa Audit",
+      "payroll": "Payroll Settlement"
+    }
   },
   "setupWizard": {
     "subtitle": "Welcome to ZERON 薪莫愁"

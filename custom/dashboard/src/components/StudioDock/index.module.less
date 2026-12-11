@@ -38,6 +38,12 @@
   flex-shrink: 0;
 }
 
+/* When docked along the right window edge in frameless desktop mode, clear
+   floating Windows/Linux caption controls at top-right. */
+.studioShell:not(.studioShellBottom):not(.studioShellPopup) .topBar {
+  padding-inline-end: max(10px, var(--window-controls-inset-end, 0px));
+}
+
 .capabilityTabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

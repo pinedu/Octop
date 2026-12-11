@@ -1,63 +1,25 @@
-.bar {
+.trigger {
   position: relative;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--octop-caption-row, 32px);
-  padding: 0 var(--window-controls-inset-end, 138px) 0 6px;
-  background: var(--fn-bg-sidebar, var(--fn-bg-layout, #f3f6fb));
-  background: color-mix(
-    in srgb,
-    var(--fn-color-brand, #1677ff) 3.5%,
-    var(--fn-bg-sidebar, var(--fn-bg-layout, #f3f6fb))
-  );
-  border-bottom: 1px solid var(--fn-border-primary, #e4e9f2);
-  color: var(--fn-text-primary, #111827);
-  transition:
-    background var(--fn-transition, 0.18s ease),
-    border-color var(--fn-transition, 0.18s ease),
-    color var(--fn-transition, 0.18s ease);
-}
-
-:global(html[data-theme="dark"]) .bar {
-  background: var(--fn-bg-sidebar, var(--fn-bg-layout, #0b0f17));
-  background: color-mix(
-    in srgb,
-    var(--fn-color-brand, #4096ff) 5%,
-    var(--fn-bg-sidebar, var(--fn-bg-layout, #0b0f17))
-  );
-}
-
-.brandTrigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 24px;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
   margin: 0;
-  padding: 0 7px 0 6px;
+  padding: 0;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--fn-text-secondary, #4b5563);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.1px;
-  cursor: default;
+  color: var(--fn-text-tertiary, #9ca3af);
+  cursor: pointer;
+  flex-shrink: 0;
   transition:
     background 0.14s ease,
     color 0.14s ease;
 
   &:hover,
-  &.brandTriggerOpen {
+  &.triggerOpen {
     background: var(--fn-bg-hover, rgba(22, 119, 255, 0.08));
-    background: color-mix(
-      in srgb,
-      var(--fn-color-brand, #1677ff) 10%,
-      transparent
-    );
     color: var(--fn-text-primary, #111827);
   }
 
@@ -67,39 +29,10 @@
   }
 }
 
-.brandIcon {
-  width: 15px;
-  height: 15px;
-  border-radius: 4px;
-  object-fit: contain;
-  display: block;
-  flex-shrink: 0;
-}
-
-.brandName {
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chevron {
-  color: var(--fn-text-tertiary, #9ca3af);
-  flex-shrink: 0;
-  transition:
-    transform 0.16s ease,
-    color 0.14s ease;
-}
-
-.brandTriggerOpen .chevron {
-  transform: rotate(180deg);
-  color: var(--fn-text-secondary, #4b5563);
-}
-
-@keyframes zeronMenuFadeIn {
+@keyframes zeronDesktopMenuIn {
   from {
     opacity: 0;
-    transform: translateY(-3px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -110,7 +43,7 @@
 .popup {
   position: fixed;
   z-index: 12000;
-  min-width: 190px;
+  min-width: 192px;
   margin: 0;
   padding: 5px;
   border: 1px solid var(--fn-border-primary, #e4e9f2);
@@ -122,7 +55,7 @@
     0 2px 6px rgba(15, 23, 42, 0.06)
   );
   color: var(--fn-text-primary, #111827);
-  animation: zeronMenuFadeIn 0.12s ease-out both;
+  animation: zeronDesktopMenuIn 0.12s ease-out both;
 }
 
 :global(html[data-theme="dark"]) .popup {
@@ -164,6 +97,31 @@
   &:hover .menuItemIcon {
     color: var(--fn-color-brand, #1677ff);
   }
+}
+
+.updateDot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--fn-color-brand, #1677ff);
+  box-shadow: 0 0 0 1.5px var(--fn-bg-sidebar, #ffffff);
+}
+
+.menuItemHighlight {
+  color: var(--fn-color-brand, #1677ff);
+  font-weight: 550;
+
+  .menuItemIcon {
+    color: var(--fn-color-brand, #1677ff);
+  }
+}
+
+.menuItemDisabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .menuItemDanger {

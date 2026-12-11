@@ -1,0 +1,528 @@
+@property --zeron-beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes zeronSpinBeam {
+  from {
+    --zeron-beam-angle: 0deg;
+  }
+  to {
+    --zeron-beam-angle: 360deg;
+  }
+}
+
+@keyframes zeronSeamSlide {
+  0% {
+    top: -24%;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    top: 102%;
+    opacity: 0;
+  }
+}
+
+@keyframes zeronCtaSheen {
+  0% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  display: flex;
+  background: #03060e;
+  color: #f5f7fa;
+  overflow: hidden;
+}
+
+/* LEFT 61% — Full-Bleed Construction-Site 3D Business Galaxy */
+.galaxyStage {
+  position: relative;
+  flex: 0 0 61%;
+  min-width: 0;
+  height: 100%;
+  background: #03060e;
+  overflow: hidden;
+}
+
+.galaxyCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.seamBeam {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1px;
+  height: 100%;
+  background: rgba(148, 197, 255, 0.11);
+  z-index: 15;
+  overflow: hidden;
+  pointer-events: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: -0.5px;
+    width: 2px;
+    height: 22%;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      #38bdf8 35%,
+      #1677ff 62%,
+      #fbbf24 85%,
+      transparent
+    );
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.85);
+    animation: zeronSeamSlide 5.4s linear infinite;
+  }
+}
+
+.brandCorner {
+  position: absolute;
+  top: 28px;
+  left: 34px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  user-select: none;
+  pointer-events: none;
+}
+
+:global(html[data-octop-desktop-chrome="mac"]) .brandCorner {
+  top: 40px;
+}
+
+.brandMark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.brandWordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.brandEn {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #ffffff;
+}
+
+.brandDiamond {
+  width: 4.5px;
+  height: 4.5px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #fef08a, #f59e0b);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.8);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.brandCn {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* RIGHT 39% — Pure Obsidian Minimalist Login Atelier */
+.atelier {
+  position: relative;
+  flex: 1 1 39%;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(40px, env(safe-area-inset-top, 0px))
+    max(44px, env(safe-area-inset-right, 0px))
+    max(36px, env(safe-area-inset-bottom, 0px))
+    max(44px, env(safe-area-inset-left, 0px));
+  background:
+    radial-gradient(
+      480px 360px at 96% 4%,
+      rgba(22, 119, 255, 0.16) 0%,
+      transparent 65%
+    ),
+    radial-gradient(
+      420px 320px at 6% 96%,
+      rgba(245, 158, 11, 0.08) 0%,
+      transparent 62%
+    ),
+    #070a12;
+
+  /* Scope obsidian design tokens so CaptchaField/SlideCaptcha stay dark even
+     when global workspace theme is light */
+  --fn-bg-layout: rgba(13, 18, 30, 0.78);
+  --fn-bg-elevated: #141b2d;
+  --fn-border-primary: rgba(148, 197, 255, 0.16);
+  --fn-text-primary: #f5f7fa;
+  --fn-text-secondary: rgba(226, 232, 240, 0.78);
+  --fn-text-tertiary: rgba(203, 213, 225, 0.54);
+  --fn-text-quaternary: rgba(148, 163, 184, 0.48);
+  --fn-primary-bg: rgba(22, 119, 255, 0.28);
+  --fn-success-bg: rgba(22, 163, 74, 0.16);
+  --fn-success-border: rgba(34, 197, 94, 0.45);
+  --fn-success: #22c55e;
+}
+
+.formStage {
+  width: 100%;
+  max-width: 368px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mobileBrand {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.mfaHint {
+  margin: -6px 0 2px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(203, 213, 225, 0.68);
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(226, 232, 240, 0.64);
+}
+
+/* Conic sapphire-cyan-gold Border Beam on focused field */
+.fieldBeam {
+  padding: 1.5px;
+  border-radius: 9.5px;
+  background: rgba(148, 163, 184, 0.16);
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+
+  &:focus-within {
+    background: conic-gradient(
+      from var(--zeron-beam-angle),
+      rgba(22, 119, 255, 0.28) 0deg,
+      #38bdf8 78deg,
+      #fbbf24 135deg,
+      rgba(22, 119, 255, 0.22) 205deg,
+      #1677ff 295deg,
+      rgba(22, 119, 255, 0.28) 360deg
+    );
+    animation: zeronSpinBeam 4.5s linear infinite;
+    box-shadow: 0 0 22px -6px rgba(22, 119, 255, 0.5);
+  }
+}
+
+.obsidianInput {
+  border-radius: 8px !important;
+  height: 43px !important;
+  background: #0b101d !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+
+  &:hover,
+  &:focus,
+  &:focus-within {
+    background: #0b101d !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  :global(input) {
+    background: transparent !important;
+    color: #ffffff !important;
+    font-size: 13.5px !important;
+
+    &::placeholder {
+      color: rgba(148, 163, 184, 0.44) !important;
+    }
+  }
+
+  :global(.octop-input-password-icon) {
+    color: rgba(148, 163, 184, 0.56) !important;
+
+    &:hover {
+      color: #ffffff !important;
+    }
+  }
+}
+
+.ldapHint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(148, 163, 184, 0.72);
+}
+
+/* Liquid-gradient sculpted slider captcha overrides inside .atelier */
+.captchaWrap {
+  width: 100%;
+
+  :global([data-testid="slide-captcha-track"]) {
+    border-radius: 9px !important;
+    height: 42px !important;
+  }
+
+  :global([data-testid="slide-captcha-thumb"]) {
+    border-radius: 7px !important;
+    background: linear-gradient(135deg, #2563eb, #0ea5e9) !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 12px rgba(22, 119, 255, 0.44) !important;
+  }
+}
+
+.auxRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.rememberCheckbox {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  color: rgba(203, 213, 225, 0.64) !important;
+
+  :global(.octop-checkbox-inner) {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(148, 197, 255, 0.28) !important;
+  }
+
+  :global(.octop-checkbox-checked .octop-checkbox-inner) {
+    background: linear-gradient(135deg, #1677ff, #38bdf8) !important;
+    border-color: transparent !important;
+  }
+}
+
+.forgotBtn {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(203, 213, 225, 0.64);
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: #ffffff;
+  }
+}
+
+.submitBtn {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 46px !important;
+  border-radius: 9px !important;
+  border: none !important;
+  margin-top: 4px;
+  background: linear-gradient(
+    105deg,
+    #1677ff 0%,
+    #0ea5e9 52%,
+    #2563eb 100%
+  ) !important;
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+  box-shadow:
+    0 14px 34px -10px rgba(22, 119, 255, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.2s ease,
+    opacity 0.18s ease !important;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 42%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.25),
+      transparent
+    );
+    animation: zeronCtaSheen 4.4s linear infinite;
+    pointer-events: none;
+  }
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow:
+      0 18px 38px -10px rgba(22, 119, 255, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+  }
+
+  &:disabled {
+    opacity: 1 !important;
+    background: linear-gradient(
+      105deg,
+      rgba(22, 119, 255, 0.34) 0%,
+      rgba(14, 165, 233, 0.28) 52%,
+      rgba(37, 99, 235, 0.34) 100%
+    ) !important;
+    border: 1px solid rgba(56, 189, 248, 0.22) !important;
+    color: rgba(241, 245, 249, 0.68) !important;
+    box-shadow: none !important;
+
+    &::after {
+      display: none;
+    }
+  }
+}
+
+.dividerRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  color: rgba(148, 163, 184, 0.48);
+  font-size: 11.5px;
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(148, 163, 184, 0.14);
+  }
+}
+
+.secondaryStack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ssoRow {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 8px;
+}
+
+.secondaryBtn {
+  height: 40px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(148, 197, 255, 0.15) !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  color: rgba(241, 245, 249, 0.88) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+
+  &:hover:not(:disabled) {
+    border-color: rgba(56, 189, 248, 0.44) !important;
+    background: rgba(22, 119, 255, 0.12) !important;
+    color: #ffffff !important;
+  }
+}
+
+.linkBtn {
+  color: rgba(148, 197, 255, 0.82) !important;
+
+  &:hover {
+    color: #ffffff !important;
+  }
+}
+
+.noticeText {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(148, 163, 184, 0.68);
+  text-align: center;
+}
+
+.policyBanner {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  max-width: 560px;
+  width: calc(100% - 32px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seamBeam::after,
+  .fieldBeam:focus-within,
+  .submitBtn::after {
+    animation: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .galaxyStage {
+    display: none;
+  }
+
+  .atelier {
+    flex: 1 1 100%;
+    padding: 32px 24px;
+  }
+
+  .mobileBrand {
+    display: inline-flex;
+  }
+}

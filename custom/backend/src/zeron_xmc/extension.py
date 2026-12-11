@@ -30,6 +30,7 @@ from zeron_xmc.builtin_provisioning import (
 from zeron_xmc.capability_visibility import install_capability_visibility_hooks
 from zeron_xmc.config import ZeronXmcConfig, load_extension_config
 from zeron_xmc.db.migrate import ExtensionMigrator
+from zeron_xmc.desktop_releases import DesktopReleaseProxy
 from zeron_xmc.desktop_tunnel import DesktopWorkspaceRegistry
 from zeron_xmc.errors import ZeronXmcError
 from zeron_xmc.jobs.heartbeat import HeartbeatJob
@@ -54,6 +55,7 @@ class ZeronXmcExtension:
         self.heartbeat = HeartbeatJob()
         self.proactive_audit = SiteProactiveAuditJob(migrator=self.migrator)
         self.workspace_registry = DesktopWorkspaceRegistry()
+        self.release_proxy = DesktopReleaseProxy()
 
     def resolve_config(self, server: OctopServer | None = None) -> ZeronXmcConfig:
         paths = getattr(server, "paths", None) if server is not None else None
@@ -63,7 +65,9 @@ class ZeronXmcExtension:
     def public_paths(self) -> PublicPaths:
         return PublicPaths(
             exact=("/api/ext/branding", "/api/ext/health", "/api/ext/platform/policy"),
+            prefixes=("/api/ext/desktop/releases/",),
             setup_exact=("/api/ext/branding", "/api/ext/health", "/api/ext/platform/policy"),
+            setup_prefixes=("/api/ext/desktop/releases/",),
         )
 
     async def on_startup(self, server: OctopServer) -> None:
@@ -134,6 +138,7 @@ class ZeronXmcExtension:
                 migrator=self.migrator,
                 config_provider=self.resolve_config,
                 workspace_registry=self.workspace_registry,
+                release_proxy=self.release_proxy,
             )
         )
         install_setup_wizard_lockdown(app, server=server, config=cfg)

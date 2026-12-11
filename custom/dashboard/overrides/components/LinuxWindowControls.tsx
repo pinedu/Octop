@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { useWindowFullscreen } from "@/hooks/useWindowFullscreen";
 import { getDesktopBridge, isDesktopShell } from "@/utils/desktopBridge";
+import { chromeSlot } from "@/utils/overlayLayers";
 import { getZeronDesktopBridge } from "@custom/types/desktopWorkspace";
 import CloseIcon from "@/assets/window-controls/close.svg?react";
 import MaximizeIcon from "@/assets/window-controls/maximize.svg?react";
@@ -26,8 +28,9 @@ function isAnyLinuxDesktopShell(
 }
 
 /**
- * Square caption buttons for Linux desktop shells (both local sidecar and
- * remote client modes). macOS and Windows keep native OS window controls.
+ * Floating transparent square caption buttons for frameless Linux desktop
+ * shells (both local sidecar and remote enterprise client modes).
+ * macOS and Windows keep native OS window controls.
  */
 export default function LinuxWindowControls() {
   const { t } = useTranslation();
@@ -56,9 +59,9 @@ export default function LinuxWindowControls() {
   const restoreLabel = t("layout.windowRestore", "还原");
   const maximizeLabel = t("layout.windowMaximize", "最大化");
 
-  return (
+  return createPortal(
     <div
-      className="octop-linux-controls"
+      className="octop-linux-controls octop-linux-controls--floating"
       role="group"
       aria-label={t("layout.windowControls", "窗口控制")}
     >
@@ -87,7 +90,8 @@ export default function LinuxWindowControls() {
       >
         <CaptionGlyph kind="close" />
       </button>
-    </div>
+    </div>,
+    chromeSlot(),
   );
 }
 

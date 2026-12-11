@@ -1,0 +1,225 @@
+@keyframes zeronUpdateToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes zeronUpdateSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 11500;
+  width: min(356px, calc(100vw - 32px));
+  padding: 13px 14px;
+  border: 1px solid var(--fn-border-primary, #e4e9f2);
+  border-radius: 12px;
+  background: var(--fn-bg-elevated, #ffffff);
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.14),
+    0 2px 8px rgba(15, 23, 42, 0.06);
+  color: var(--fn-text-primary, #111827);
+  animation: zeronUpdateToastIn 0.18s ease-out both;
+}
+
+:global(html[data-theme="dark"]) .toast {
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.56),
+    0 2px 10px rgba(0, 0, 0, 0.36);
+}
+
+.toastError {
+  border-color: color-mix(
+    in srgb,
+    var(--fn-color-danger, #ef4444) 36%,
+    var(--fn-border-primary, #e4e9f2)
+  );
+}
+
+.toastSuccess {
+  border-color: color-mix(
+    in srgb,
+    var(--fn-color-success, #22c55e) 36%,
+    var(--fn-border-primary, #e4e9f2)
+  );
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.iconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background: color-mix(
+    in srgb,
+    var(--fn-color-brand, #1677ff) 12%,
+    transparent
+  );
+  color: var(--fn-color-brand, #1677ff);
+}
+
+.iconReady {
+  background: color-mix(
+    in srgb,
+    var(--fn-color-brand, #1677ff) 14%,
+    transparent
+  );
+  color: var(--fn-color-brand, #1677ff);
+}
+
+.iconError {
+  background: color-mix(
+    in srgb,
+    var(--fn-color-danger, #ef4444) 12%,
+    transparent
+  );
+  color: var(--fn-color-danger, #ef4444);
+}
+
+.iconSuccess {
+  background: color-mix(
+    in srgb,
+    var(--fn-color-success, #22c55e) 12%,
+    transparent
+  );
+  color: var(--fn-color-success, #22c55e);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--fn-text-primary, #111827);
+}
+
+.desc {
+  margin-top: 3px;
+  font-size: 12.25px;
+  line-height: 1.45;
+  color: var(--fn-text-secondary, #4b5563);
+  word-break: break-word;
+}
+
+.inlineError {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--fn-color-danger, #ef4444);
+}
+
+.progressTrack {
+  margin-top: 8px;
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--fn-bg-hover, rgba(15, 23, 42, 0.08));
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--fn-color-brand, #1677ff);
+  transition: width 0.2s ease;
+}
+
+.closeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fn-text-tertiary, #9ca3af);
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    background: var(--fn-bg-hover, rgba(15, 23, 42, 0.06));
+    color: var(--fn-text-primary, #111827);
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+.btnGhost,
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    opacity 0.14s ease;
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+}
+
+.btnGhost {
+  border: 1px solid var(--fn-border-primary, #e4e9f2);
+  background: transparent;
+  color: var(--fn-text-secondary, #4b5563);
+
+  &:hover:not(:disabled) {
+    background: var(--fn-bg-hover, rgba(15, 23, 42, 0.06));
+    color: var(--fn-text-primary, #111827);
+  }
+}
+
+.btnPrimary {
+  border: 0;
+  background: var(--fn-color-brand, #1677ff);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--fn-color-brand, #1677ff) 88%, #000000);
+  }
+}
+
+.spin {
+  animation: zeronUpdateSpin 0.9s linear infinite;
+}
