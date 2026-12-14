@@ -37,6 +37,8 @@ DEFAULT_BUNDLED_EXPERTS_DIR = ""
 DEFAULT_MODEL_PROVIDER_NAME = "zeron-default"
 DEFAULT_MODEL_PROVIDER_KIND = "openai"
 DEFAULT_MODEL_AUTO_GRANT = True
+DEFAULT_MODEL_CONTEXT_WINDOW = 204_800
+DEFAULT_MODEL_MAX_OUTPUT_TOKENS = 16_384
 DEFAULT_DESKTOP_GITHUB_REPO = "pinedu/Octop"
 DEFAULT_DESKTOP_TAG_PREFIX = "fork-v"
 DEFAULT_DESKTOP_METADATA_TTL = 300
@@ -78,6 +80,26 @@ _FALSE_VALUES = frozenset({"0", "false", "no", "off"})
 
 
 @dataclass(frozen=True)
+class BuiltinModelSpec:
+    """One chat model served by a server-managed built-in provider."""
+
+    id: str
+    context_window: int = DEFAULT_MODEL_CONTEXT_WINDOW
+    max_output_tokens: int = DEFAULT_MODEL_MAX_OUTPUT_TOKENS
+
+
+@dataclass(frozen=True)
+class BuiltinProviderSpec:
+    """An additional server-managed built-in provider (own endpoint and API key)."""
+
+    name: str
+    base_url: str
+    api_key: str = field(repr=False)
+    models: tuple[BuiltinModelSpec, ...]
+    kind: str = DEFAULT_MODEL_PROVIDER_KIND
+
+
+@dataclass(frozen=True)
 class ZeronXmcConfig:
     """Resolved runtime configuration for ``zeron_xmc``."""
 
@@ -106,6 +128,7 @@ class ZeronXmcConfig:
     default_model_id: str = ""
     default_model_ids: tuple[str, ...] = ()
     default_model_auto_grant: bool = DEFAULT_MODEL_AUTO_GRANT
+    extra_model_providers: tuple[BuiltinProviderSpec, ...] = ()
     disabled_connector_kinds: tuple[str, ...] = DEFAULT_DISABLED_CONNECTOR_KINDS
     disabled_builtin_skills: tuple[str, ...] = DEFAULT_DISABLED_BUILTIN_SKILLS
     desktop_github_repo: str = DEFAULT_DESKTOP_GITHUB_REPO
@@ -184,6 +207,77 @@ def _parse_int(value: Any, *, default: int, minimum: int, maximum: int) -> int:
     except (TypeError, ValueError):
         return default
     return max(minimum, min(maximum, parsed))
+
+
+def _parse_extra_model_providers(
+    value: Any,
+    *,
+    reserved_name: str,
+) -> tuple[BuiltinProviderSpec, ...]:
+    """Parse ``extra_model_providers`` (a list, or a JSON string of one from env)."""
+    if isinstance(value, str):
+        if not value.strip():
+            return ()
+        try:
+            value = json.loads(value)
+        except ValueError as exc:
+            logger.warning("zeron_xmc: invalid extra_model_providers JSON (%s); ignoring", exc)
+            return ()
+    if not isinstance(value, list):
+        return ()
+
+    specs: list[BuiltinProviderSpec] = []
+    seen_names = {reserved_name}
+    for raw in value:
+        if not isinstance(raw, dict):
+            continue
+        name = _optional_str(raw.get("name"))
+        base_url = _optional_str(raw.get("base_url")).rstrip("/")
+        api_key = _optional_str(raw.get("api_key"))
+        raw_models = raw.get("models")
+        models: list[BuiltinModelSpec] = []
+        for raw_model in raw_models if isinstance(raw_models, list) else []:
+            if isinstance(raw_model, str):
+                raw_model = {"id": raw_model}
+            if not isinstance(raw_model, dict):
+                continue
+            model_id = _optional_str(raw_model.get("id"))
+            if not model_id or any(m.id == model_id for m in models):
+                continue
+            models.append(
+                BuiltinModelSpec(
+                    id=model_id,
+                    context_window=_parse_int(
+                        raw_model.get("context_window"),
+                        default=DEFAULT_MODEL_CONTEXT_WINDOW,
+                        minimum=1024,
+                        maximum=100_000_000,
+                    ),
+                    max_output_tokens=_parse_int(
+                        raw_model.get("max_output_tokens"),
+                        default=DEFAULT_MODEL_MAX_OUTPUT_TOKENS,
+                        minimum=256,
+                        maximum=10_000_000,
+                    ),
+                )
+            )
+        if not name or not base_url or not api_key or not models or name in seen_names:
+            logger.warning(
+                "zeron_xmc: skipping invalid or duplicate extra model provider %r",
+                name,
+            )
+            continue
+        seen_names.add(name)
+        specs.append(
+            BuiltinProviderSpec(
+                name=name,
+                kind=_non_empty_str(raw.get("kind"), fallback=DEFAULT_MODEL_PROVIDER_KIND),
+                base_url=base_url,
+                api_key=api_key,
+                models=tuple(models),
+            )
+        )
+    return tuple(specs)
 
 
 def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
@@ -401,6 +495,15 @@ def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
             default=default_model_auto_grant,
         )
 
+    extra_model_providers_raw: Any = section.get("extra_model_providers")
+    env_extra_providers = os.environ.get("ZERON_XMC_EXTRA_MODEL_PROVIDERS")
+    if env_extra_providers is not None:
+        extra_model_providers_raw = env_extra_providers
+    extra_model_providers = _parse_extra_model_providers(
+        extra_model_providers_raw,
+        reserved_name=default_model_provider_name,
+    )
+
     env_disabled_conns = os.environ.get("ZERON_XMC_DISABLED_CONNECTOR_KINDS")
     if env_disabled_conns is not None:
         disabled_connector_kinds = (
@@ -472,6 +575,7 @@ def load_extension_config(config_path: Path | None = None) -> ZeronXmcConfig:
         default_model_id=default_model_id,
         default_model_ids=default_model_ids,
         default_model_auto_grant=default_model_auto_grant,
+        extra_model_providers=extra_model_providers,
         disabled_connector_kinds=disabled_connector_kinds,
         disabled_builtin_skills=disabled_builtin_skills,
         desktop_github_repo=desktop_github_repo,
